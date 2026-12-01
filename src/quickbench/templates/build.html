@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Build Bench — quickbench{% endblock %}
+{% block content %}
+<section class="intro">
+  <div><p class="eyebrow">COMPILE-TIME COMPARISON</p><h1>Compare C++ build times</h1>
+    <p class="muted">Compile one source snippet with multiple installed toolchains.</p></div>
+  <span id="docker-status" class="status-chip">Checking Docker…</span>
+</section>
+<section class="toolbar panel">
+  <label>Standard<select id="standard"></select></label>
+  <label>Optimization<select id="optimization">
+    <option value="0">-O0</option><option value="1">-O1</option><option value="2">-O2</option>
+    <option value="3" selected>-O3</option><option value="S">-Os</option><option value="G">-Og</option><option value="F">-Ofast</option>
+  </select></label>
+  <label>Samples<select id="samples"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
+  <label class="flags-field">Extra flags<input id="flags" placeholder="-march=native"></label>
+</section>
+<section class="workspace">
+  <div class="editor panel">
+    <div class="panel-heading"><h2>Source code</h2><span class="muted">Choose installed compilers</span></div>
+    <textarea id="code" spellcheck="false" aria-label="C++ source for compile-time comparison">#include <algorithm>
+#include <array>
+#include <numeric>
+
+int calculate() {
+  std::array<int, 4096> values{};
+  std::iota(values.begin(), values.end(), 0);
+  std::sort(values.begin(), values.end(), std::greater<int>{});
+  return values.front();
+}</textarea>
+    <div class="compiler-checks" id="compiler-checks"><span class="muted">Loading compilers…</span></div>
+    <div class="editor-footer"><span id="source-size">0 bytes</span><button id="run-build" class="primary">Compare build times</button></div>
+    <div id="build-progress" class="run-progress hidden">
+      <div role="status">Build comparison running…</div>
+      <div class="run-progress-track" role="progressbar" aria-label="Build comparison running">
+        <div class="run-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+  <div class="results panel">
+    <div class="tabs" role="tablist"><button class="tab active" data-tab="build-result">Results</button><button class="tab" data-tab="build-history">History</button></div>
+    <div id="build-result-view">
+    <div class="panel-heading"><h2>Compile time (median)</h2></div>
+    <div id="build-chart" class="chart"></div>
+    <div id="build-metrics" class="muted"></div>
+    <pre id="build-output" class="output"></pre>
+    <div id="build-actions" class="run-actions hidden">
+      <a id="build-share" class="secondary" target="_blank" rel="noopener">Share run</a>
+      <a id="build-export" class="secondary">Download JSON</a>
+    </div>
+    </div>
+    <div id="build-history-view" class="hidden"></div>
+  </div>
+</section>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/clike.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/cpp-mode.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/build.js') }}" defer></script>
+{% endblock %}

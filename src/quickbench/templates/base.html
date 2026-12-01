@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <script>
+    (() => {
+      const saved = localStorage.getItem("qb-theme");
+      const theme = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+  <title>{% block title %}Quick Bench{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/codemirror.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/codemirror/material-darker.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/">quick<span>bench</span></a>
+    <nav aria-label="Main navigation">
+      <a href="/" {% if request.path == '/' %}aria-current="page"{% endif %}>Quick Bench</a>
+      <a href="/build" {% if request.path == '/build' %}aria-current="page"{% endif %}>Build Bench</a>
+    </nav>
+    <div class="top-actions">
+      <a class="admin-link" href="/admin">Admin</a>
+      <button id="theme-toggle" class="icon-button" type="button" aria-label="Toggle color theme">◐</button>
+    </div>
+  </header>
+  <main class="page">{% block content %}{% endblock %}</main>
+  <footer class="footer">C++ benchmarking, self-hosted.</footer>
+  <script src="{{ url_for('static', filename='js/common.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

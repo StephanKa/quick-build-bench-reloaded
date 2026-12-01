@@ -1,0 +1,59 @@
+[gcc-12]
+family = "gcc"
+version = "12"
+dockerfile = "docker/compilers/gcc.Dockerfile"
+build_args = { GCC_VERSION = "12" }
+
+[gcc-13]
+family = "gcc"
+version = "13"
+dockerfile = "docker/compilers/gcc.Dockerfile"
+build_args = { GCC_VERSION = "13" }
+
+[gcc-14]
+family = "gcc"
+version = "14"
+dockerfile = "docker/compilers/gcc.Dockerfile"
+build_args = { GCC_VERSION = "14" }
+
+[gcc-15]
+family = "gcc"
+version = "15"
+dockerfile = "docker/compilers/gcc.Dockerfile"
+build_args = { GCC_VERSION = "15" }
+
+[gcc-16]
+family = "gcc"
+version = "16"
+dockerfile = "docker/compilers/gcc.Dockerfile"
+build_args = { GCC_VERSION = "16" }
+
+[clang-19]
+family = "clang"
+version = "19"
+dockerfile = "docker/compilers/clang.Dockerfile"
+build_args = { LLVM_VERSION = "19" }
+
+[clang-20]
+family = "clang"
+version = "20"
+dockerfile = "docker/compilers/clang.Dockerfile"
+build_args = { LLVM_VERSION = "20" }
+
+[clang-21]
+family = "clang"
+version = "21"
+dockerfile = "docker/compilers/clang.Dockerfile"
+build_args = { LLVM_VERSION = "21" }
+
+[clang-22]
+family = "clang"
+version = "22"
+dockerfile = "docker/compilers/clang.Dockerfile"
+build_args = { LLVM_VERSION = "22" }
+
+[clang-23]
+family = "clang"
+version = "23"
+dockerfile = "docker/compilers/clang.Dockerfile"
+build_args = { LLVM_VERSION = "23" }

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Shared benchmark run — quickbench{% endblock %}
+{% block content %}
+<section class="intro"><div><p class="eyebrow">SHARED RESULT</p><h1>Benchmark run</h1>
+  <p class="muted">Anyone with this unlisted link can view the source and results.</p></div></section>
+<section id="shared-run" class="panel shared-run" data-api-url="{{ api_url }}">
+  <p id="shared-status" class="muted">Loading shared run…</p>
+  <h2>Run details</h2><pre id="shared-details" class="output"></pre>
+  <h2>Source code</h2><pre id="shared-source" class="output"></pre>
+  <h2>Result data</h2><pre id="shared-result" class="output"></pre>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/shared-run.js') }}" defer></script>{% endblock %}

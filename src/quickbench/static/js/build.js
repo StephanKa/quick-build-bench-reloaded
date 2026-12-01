@@ -1,0 +1,145 @@
+(() => {
+  const code = CodeMirror.fromTextArea(document.getElementById("code"), {
+    mode: "quickbench-cpp",
+    theme: document.documentElement.dataset.theme === "dark" ? "material-darker" : "default",
+    lineNumbers: true,
+    indentUnit: 2,
+    tabSize: 2,
+  });
+  const getCode = () => code.getValue();
+  const standard = document.getElementById("standard");
+  const checks = document.getElementById("compiler-checks");
+  const runButton = document.getElementById("run-build");
+  const standardsByCompiler = new Map();
+  ["c++14", "c++17", "c++20", "c++23"].forEach((value) => standard.add(new Option(value, value)));
+  standard.value = "c++20";
+  const flags = () => document.getElementById("flags").value.trim().split(/\s+/).filter(Boolean);
+  const size = () => {
+    document.getElementById("source-size").textContent = `${new TextEncoder().encode(getCode()).length} bytes`;
+    localStorage.setItem("qb-build-code", getCode());
+  };
+  if (localStorage.getItem("qb-build-code")) code.setValue(localStorage.getItem("qb-build-code"));
+  code.on("change", size);
+  window.addEventListener("qb-theme-change", () => {
+    code.setOption("theme", document.documentElement.dataset.theme === "dark" ? "material-darker" : "default");
+  });
+  size();
+  const updateStandards = () => {
+    const selected = [...checks.querySelectorAll("input:checked")].map((input) => standardsByCompiler.get(input.value) || []);
+    const supported = selected.length ? selected.reduce((common, values) => common.filter((value) => values.includes(value)), selected[0]) : [];
+    for (const option of standard.options) option.disabled = !supported.includes(option.value);
+    if (standard.selectedOptions[0]?.disabled) standard.value = supported.includes("c++20") ? "c++20" : supported[0];
+  };
+  checks.addEventListener("change", updateStandards);
+  document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", async () => {
+    const history = tab.dataset.tab === "build-history";
+    document.querySelectorAll(".tab").forEach((item) => item.classList.toggle("active", item === tab));
+    document.getElementById("build-result-view").classList.toggle("hidden", history);
+    document.getElementById("build-history-view").classList.toggle("hidden", !history);
+    if (history) await showHistory();
+  }));
+
+  const showHistory = async () => {
+    const view = document.getElementById("build-history-view");
+    try {
+      const { runs } = await qb.api("/api/runs?kind=build");
+      view.replaceChildren();
+      if (!runs.length) view.textContent = "No saved build comparisons yet.";
+      for (const item of runs) {
+        const row = document.createElement("div");
+        row.className = "history-item";
+        const label = document.createElement("span");
+        label.textContent = `${item.options.compilers.join(", ")} · ${item.options.samples || 1} samples · ${new Date(item.created_at).toLocaleString()}`;
+        const button = document.createElement("button");
+        button.className = "secondary";
+        button.textContent = "Compare with latest";
+        button.disabled = !window.qbLastBuildResult;
+        button.addEventListener("click", async () => {
+          const previous = await qb.api(`/api/runs/${encodeURIComponent(item.id)}`);
+          const current = window.qbLastBuildResult;
+          if (!current) return;
+          const latestByCompiler = new Map(current.compilers.map((entry) => [entry.compiler, entry]));
+          const values = previous.result.compilers
+            .filter((entry) => latestByCompiler.has(entry.compiler))
+            .map((entry) => ({ name: entry.compiler, previous: entry.seconds, current: latestByCompiler.get(entry.compiler).seconds }));
+          if (values.length) {
+            qb.renderComparison(document.getElementById("build-chart"), values);
+            document.getElementById("build-metrics").textContent = `Previous median vs latest median · ${previous.options.samples || 1} vs ${current.sample_count} samples`;
+            document.querySelector('[data-tab="build-result"]').click();
+          } else {
+            qb.notice("No compilers match between these comparisons.", true);
+          }
+        });
+        row.append(label, button);
+        view.append(row);
+      }
+    } catch (error) {
+      qb.notice(error.message, true);
+    }
+  };
+
+  qb.api("/api/env").then((env) => {
+    qb.setStatus(env.docker_available ? "Docker connected" : "Docker unavailable", env.docker_available ? "ready" : "offline");
+    checks.replaceChildren();
+    for (const compiler of env.compilers.filter((item) => item.available)) {
+      for (const value of compiler.standards || []) {
+        if (!standard.querySelector(`option[value="${value}"]`)) standard.add(new Option(value, value));
+      }
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = compiler.name;
+      input.checked = true;
+      standardsByCompiler.set(compiler.name, compiler.standards || []);
+      label.append(input, document.createTextNode(compiler.name));
+      checks.append(label);
+    }
+    updateStandards();
+    if (!checks.children.length) checks.textContent = "No compiler images are installed.";
+  }).catch((error) => qb.notice(error.message, true));
+
+  runButton.addEventListener("click", async () => {
+    const compilers = [...checks.querySelectorAll("input:checked")].map((input) => input.value);
+    if (!compilers.length) return qb.notice("Select at least one compiler.", true);
+    runButton.disabled = true;
+    runButton.textContent = "Compiling…";
+    document.getElementById("build-progress").classList.remove("hidden");
+    try {
+      const submission = await qb.api("/api/build", {
+        method: "POST",
+        body: JSON.stringify({
+          code: getCode(),
+          compilers,
+          options: {
+            standard: standard.value,
+            optimization: document.getElementById("optimization").value,
+            library: "gnu",
+            flags: flags(),
+            samples: Number(document.getElementById("samples").value),
+          },
+        }),
+      });
+      const result = await qb.pollJob(submission.job_id);
+      window.qbLastBuildResult = result;
+      const values = result.compilers.map((item) => ({ compiler: item.compiler, seconds: item.seconds }));
+      qb.renderBars(document.getElementById("build-chart"), values, "compiler", "seconds", (value) => `${(value * 1000).toFixed(1)} ms`);
+      document.getElementById("build-metrics").textContent = result.compilers
+        .map((item) => `${item.compiler}: preprocess ${(item.preprocess_seconds * 1000).toFixed(1)} ms · object ${item.object_size_bytes} B`)
+        .join(" | ");
+      document.getElementById("build-output").textContent = result.compilers
+        .map((item) => `${item.compiler}\nmedian ${(item.seconds * 1000).toFixed(1)} ms · range ${(item.compile_min_seconds * 1000).toFixed(1)}–${(item.compile_max_seconds * 1000).toFixed(1)} ms · σ ${(item.compile_stdev_seconds * 1000).toFixed(1)} ms across ${item.compile_samples_seconds.length} samples\n${item.stdout || "Compiled successfully."}`)
+        .join("\n\n");
+      document.getElementById("build-actions").classList.remove("hidden");
+      document.getElementById("build-share").href = `/share/${encodeURIComponent(result.share_token)}`;
+      document.getElementById("build-export").href = `/api/shared/${encodeURIComponent(result.share_token)}/export`;
+      qb.notice("Build comparison finished.");
+    } catch (error) {
+      qb.notice(error.message, true);
+      document.getElementById("build-output").textContent = error.message;
+    } finally {
+      document.getElementById("build-progress").classList.add("hidden");
+      runButton.disabled = false;
+      runButton.textContent = "Compare build times";
+    }
+  });
+})();

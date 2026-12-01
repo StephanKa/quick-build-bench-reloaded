@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Compiler images — quickbench{% endblock %}
+{% block content %}
+<section class="intro"><div><p class="eyebrow">LOCAL ADMINISTRATION</p><h1>Compiler images</h1>
+  <p class="muted">The admin token is sent only to this server and is kept in this tab.</p></div></section>
+<section class="panel admin-panel">
+  <label>Admin token<input id="admin-token" type="password" autocomplete="off"></label>
+  <button id="load-images" class="secondary">Load image status</button>
+  <div id="image-list" class="image-list"></div>
+  <pre id="admin-output" class="output"></pre>
+</section>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}" defer></script>{% endblock %}

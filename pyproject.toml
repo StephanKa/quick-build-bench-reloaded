@@ -1,0 +1,75 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "quick-bench-reloaded"
+version = "0.1.0"
+description = "Self-hosted C++ microbenchmark and compile-time comparison tool"
+requires-python = ">=3.12"
+dependencies = [
+    "docker>=7.1,<8",
+    "flask>=3.1,<4",
+    "gunicorn>=23,<24; platform_system != 'Windows'",
+]
+
+[dependency-groups]
+dev = [
+    "black>=25,<27",
+    "mypy>=1.15,<2",
+    "pylint>=3.3,<5",
+    "pytest>=8.3,<9",
+    "ruff>=0.11,<1",
+]
+
+[project.scripts]
+quickbench = "quickbench.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/quickbench"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 180
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.black]
+line-length = 180
+target-version = ["py312"]
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src/quickbench", "tests", "scripts"]
+check_untyped_defs = true
+disallow_untyped_defs = true
+ignore_missing_imports = true
+warn_unused_configs = true
+
+[tool.pylint.main]
+py-version = "3.12"
+source-roots = ["src"]
+known-third-party = ["docker"]
+
+[tool.pylint.format]
+max-line-length = 180
+
+[tool.pylint.design]
+max-args = 8
+max-attributes = 10
+max-positional-arguments = 8
+max-returns = 10
+
+[tool.pylint.messages_control]
+disable = [
+    "duplicate-code",
+    "missing-class-docstring",
+    "missing-function-docstring",
+    "missing-module-docstring",
+    "too-few-public-methods",
+]

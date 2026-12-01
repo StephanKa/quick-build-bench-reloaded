@@ -1,0 +1,21 @@
+services:
+  quickbench:
+    build: .
+    ports:
+      - "${QB_PORT:-4000}:4000"
+    environment:
+      QB_DATA_DIR: /data
+      QB_DOCKER_SOCKET: unix:///var/run/docker.sock
+      QB_ADMIN_TOKEN: ${QB_ADMIN_TOKEN:-}
+      QB_CODE_LIMIT: ${QB_CODE_LIMIT:-20000}
+      QB_TIMEOUT: ${QB_TIMEOUT:-30}
+      QB_MAX_CONCURRENT: ${QB_MAX_CONCURRENT:-1}
+      QB_RATE_LIMIT: ${QB_RATE_LIMIT:-10}
+      QB_RATE_WINDOW: ${QB_RATE_WINDOW:-60}
+    volumes:
+      - quickbench-data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    restart: unless-stopped
+
+volumes:
+  quickbench-data:

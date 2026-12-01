@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Quick Bench — quickbench{% endblock %}
+{% block content %}
+<section class="intro">
+  <div><p class="eyebrow">MICRO-BENCHMARKS</p><h1>Compare C++ performance</h1>
+    <p class="muted">Measure your snippets with Google Benchmark in isolated compiler containers.</p></div>
+  <span id="docker-status" class="status-chip">Checking Docker…</span>
+</section>
+<section class="toolbar panel">
+  <label>Compiler<select id="compiler"></select></label>
+  <label>Standard<select id="standard"></select></label>
+  <label>Optimization<select id="optimization">
+    <option value="0">-O0</option><option value="1">-O1</option><option value="2">-O2</option>
+    <option value="3" selected>-O3</option><option value="S">-Os</option><option value="G">-Og</option><option value="F">-Ofast</option>
+  </select></label>
+  <label>Library<select id="library"><option value="gnu">libstdc++</option><option value="llvm">libc++</option></select></label>
+  <label>Samples<select id="samples"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
+  <label class="inline-option"><input id="include-assembly" type="checkbox"> Compiler assembly</label>
+  <label class="inline-option"><input id="include-profile" type="checkbox"> Try Linux perf profiling</label>
+  <label class="flags-field">Extra flags<input id="flags" placeholder="-march=native"></label>
+</section>
+<section class="workspace quick-workspace">
+  <div class="editor panel">
+    <div class="panel-heading"><h2>Benchmark code</h2><span class="muted">Ctrl + Enter to run</span></div>
+    <textarea id="code" spellcheck="false" aria-label="C++ benchmark source">#include <vector>
+
+static void BM_VectorPushBack(benchmark::State& state) {
+  for (auto _ : state) {
+    std::vector<int> values;
+    values.reserve(1024);
+    for (int i = 0; i < 1024; ++i) values.push_back(i);
+    benchmark::DoNotOptimize(values);
+  }
+}
+BENCHMARK(BM_VectorPushBack);</textarea>
+    <div class="editor-footer"><span id="source-size">0 bytes</span><button id="run-quick" class="primary">Run benchmark</button></div>
+    <div id="run-progress" class="run-progress hidden">
+      <div role="status">Benchmark running…</div>
+      <div class="run-progress-track" role="progressbar" aria-label="Benchmark running">
+        <div class="run-progress-fill"></div>
+      </div>
+    </div>
+  </div>
+  <div class="results panel">
+    <div class="tabs" role="tablist"><button class="tab active" data-tab="chart">Chart</button><button class="tab" data-tab="history">History</button><button class="tab" data-tab="output">Output</button><button class="tab" data-tab="assembly">Assembly</button></div>
+    <div id="result-view">
+      <div id="empty-state" class="empty-state"><span class="empty-icon">↗</span><h2>Ready to measure</h2><p>Run a benchmark to see timing results relative to your fastest benchmark.</p></div>
+      <div id="chart-view" class="hidden"><div id="chart" class="chart"></div><div id="sample-summary" class="muted"></div><div id="result-context" class="muted"></div></div>
+      <div id="history-view" class="hidden"></div>
+      <pre id="output-view" class="output hidden"></pre>
+      <div id="assembly-view" class="assembly-view hidden">
+        <div id="assembly-controls" class="assembly-controls hidden">
+          <label>Benchmark A<select id="assembly-left"></select></label>
+          <label>Benchmark B<select id="assembly-right"></select></label>
+        </div>
+        <p id="assembly-message" class="muted">Run a benchmark with Compiler assembly enabled to compare functions.</p>
+        <p class="muted">Hover source or assembly lines to highlight their matches. Perf values show the sampled share; — means unavailable.</p>
+        <div id="assembly-diff" class="assembly-diff"></div>
+        <pre id="assembly-raw" class="output hidden"></pre>
+      </div>
+      <div id="run-actions" class="run-actions hidden">
+        <a id="share-run" class="secondary" target="_blank" rel="noopener">Share run</a>
+        <a id="export-run" class="secondary">Download JSON</a>
+      </div>
+    </div>
+  </div>
+</section>
+<div id="message" class="message" role="status" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/codemirror/codemirror.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='vendor/codemirror/clike.min.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/cpp-mode.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/quick.js') }}" defer></script>
+{% endblock %}

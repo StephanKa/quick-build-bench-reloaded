@@ -1,0 +1,7 @@
+#!/bin/sh
+set -eu
+compiler="${CXX:-g++}"
+printf '[compiler]\n'
+"$compiler" --version | head -n 1
+printf '[features]\n'
+printf 'google-benchmark\n'
