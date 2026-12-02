@@ -18,3 +18,4 @@ Notable changes to Quick Bench Reloaded are documented here.
 - Light and dark themes, C++ syntax highlighting, and progress indicators.
 - CI builds for the application and compiler images.
 - Contributor guidance and an optional local commit-message hook.
+- Release instructions and an automated changelog-to-history check.
