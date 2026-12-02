@@ -69,3 +69,41 @@ checks you ran. Include screenshots for meaningful UI changes when helpful.
 The benchmark runner executes submitted C++ code in Docker containers. Changes
 to the runner, compiler images, or Docker integration should preserve its
 resource and isolation safeguards.
+
+## Releases
+
+Release tags use `vMAJOR.MINOR`, for example `v0.1`. The corresponding
+package version in `pyproject.toml` is `MAJOR.MINOR.0`. Use a full clone with
+all release tags fetched (`git fetch --tags`); a shallow clone cannot be
+checked reliably.
+
+1. Run the relevant checks above and review the release history. For an
+   existing release, use `git log --format="%H %s" v0.1..HEAD`, replacing
+   `v0.1` with the highest-version release tag reachable from `HEAD`. For the
+   first release, use `git log --format="%H %s" HEAD`. Include merge commits.
+2. Replace the Unreleased entries being shipped with a `## vMAJOR.MINOR`
+   section in `CHANGELOG.md`, and add a new empty `## Unreleased` section
+   above it. In the release section, write one descriptive bullet per commit
+   from the history, ending each bullet with its full 40-character hash:
+   `- Describe the change (commit: 0123456789abcdef0123456789abcdef01234567)`.
+   Include documentation, CI, and other non-feature commits. Review the
+   descriptions against the changes: the automated check verifies references,
+   not whether the descriptions are accurate.
+3. Set `project.version` in `pyproject.toml` to `MAJOR.MINOR.0`. Commit only
+   `CHANGELOG.md` and, if changed, `pyproject.toml` with the exact subject
+   `(doc) prepare vMAJOR.MINOR release`. This preparation commit is excluded
+   from its own release's history check because it cannot refer to its own
+   hash.
+4. Run `uv run --no-sync python scripts/check_release.py vMAJOR.MINOR`,
+   substituting the actual tag. Fix any errors, amend the preparation commit,
+   and rerun before tagging. The check reads the committed files at `HEAD`.
+5. Push the checked commit to the release branch. On that same commit, create
+   and push the tag:
+
+   ```sh
+   git tag -a vMAJOR.MINOR -m "Release vMAJOR.MINOR"
+   git push origin vMAJOR.MINOR
+   ```
+
+The tag-triggered CI job repeats the check with full history. A failing CI job
+reports an invalid release; it cannot prevent someone from pushing a tag.
