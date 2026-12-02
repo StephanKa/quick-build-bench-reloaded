@@ -7,6 +7,9 @@ Bench modes. Python dependencies are managed by [uv](https://docs.astral.sh/uv/)
 there is no npm or Node build step. The UI uses server-rendered templates,
 vendored CodeMirror 5 for C++ editing, and local JavaScript/CSS.
 
+See the [documentation index](doc/README.md) for setup, architecture,
+infrastructure, and testing guides.
+
 ## Features
 
 - Compare C++ benchmarks with Quick Bench or compare compile-time metrics with
