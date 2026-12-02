@@ -125,5 +125,78 @@
       node.append(row);
     }
   };
-  window.qb = { api, pollJob, notice, setStatus, renderBars, renderVerticalBars, renderComparison };
+  const renderMultiComparison = (node, values) => {
+    node.replaceChildren();
+    node.classList.remove("vertical-chart");
+    const max = Math.max(...values.flatMap((entry) => entry.series.map((series) => series.value)), 0.000001);
+    for (const entry of values) {
+      const row = document.createElement("div");
+      row.className = "comparison-row";
+      const name = document.createElement("span");
+      name.className = "bar-label";
+      name.textContent = entry.name;
+      const series = document.createElement("div");
+      series.className = "comparison-series";
+      entry.series.forEach((item, index) => {
+        const line = document.createElement("div");
+        const seriesLabel = document.createElement("span");
+        seriesLabel.className = "muted";
+        seriesLabel.textContent = item.label;
+        const track = document.createElement("span");
+        track.className = "bar-track";
+        const fill = document.createElement("span");
+        fill.className = "bar-fill";
+        fill.style.display = "block";
+        fill.style.width = `${Math.max(1, (item.value / max) * 100)}%`;
+        if (index < entry.series.length - 1) fill.style.opacity = "0.45";
+        track.append(fill);
+        const valueLabel = document.createElement("span");
+        valueLabel.className = "bar-value";
+        const delta = item.change_percent === null ? "" : ` (${item.change_percent > 0 ? "+" : ""}${item.change_percent.toFixed(1)}% vs latest)`;
+        valueLabel.textContent = `${item.value.toFixed(2)} ns${delta}`;
+        line.append(seriesLabel, track, valueLabel);
+        series.append(line);
+      });
+      row.append(name, series);
+      node.append(row);
+    }
+  };
+  const renderSpread = (node, values) => {
+    node.replaceChildren();
+    const max = Math.max(...values.flatMap((entry) => entry.cpu_time_samples || [entry.cpu_time_max || entry.cpu_time]), 0.000001);
+    for (const entry of values) {
+      const row = document.createElement("div");
+      row.className = "spread-row";
+      const name = document.createElement("span");
+      name.className = "bar-label";
+      name.textContent = entry.name;
+      const track = document.createElement("span");
+      track.className = "spread-track";
+      const min = Number(entry.cpu_time_min ?? entry.cpu_time);
+      const maxValue = Number(entry.cpu_time_max ?? entry.cpu_time);
+      const range = document.createElement("span");
+      range.className = "spread-range";
+      range.style.left = `${(min / max) * 100}%`;
+      range.style.width = `${Math.max(1, ((maxValue - min) / max) * 100)}%`;
+      track.append(range);
+      for (const sample of entry.cpu_time_samples || [entry.cpu_time]) {
+        const point = document.createElement("span");
+        point.className = "spread-point";
+        point.style.left = `${(Number(sample) / max) * 100}%`;
+        point.title = `${Number(sample).toFixed(2)} ns`;
+        track.append(point);
+      }
+      const median = document.createElement("span");
+      median.className = "spread-median";
+      median.style.left = `${(Number(entry.cpu_time) / max) * 100}%`;
+      median.title = `Median ${Number(entry.cpu_time).toFixed(2)} ns`;
+      track.append(median);
+      const value = document.createElement("span");
+      value.className = "bar-value";
+      value.textContent = `${Number(entry.cpu_time).toFixed(2)} ns`;
+      row.append(name, track, value);
+      node.append(row);
+    }
+  };
+  window.qb = { api, pollJob, notice, setStatus, renderBars, renderVerticalBars, renderComparison, renderMultiComparison, renderSpread };
 })();

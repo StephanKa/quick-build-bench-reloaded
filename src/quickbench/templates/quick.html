@@ -45,7 +45,22 @@ BENCHMARK(BM_VectorPushBack);</textarea>
     <div class="tabs" role="tablist"><button class="tab active" data-tab="chart">Chart</button><button class="tab" data-tab="history">History</button><button class="tab" data-tab="output">Output</button><button class="tab" data-tab="assembly">Assembly</button></div>
     <div id="result-view">
       <div id="empty-state" class="empty-state"><span class="empty-icon">↗</span><h2>Ready to measure</h2><p>Run a benchmark to see timing results relative to your fastest benchmark.</p></div>
-      <div id="chart-view" class="hidden"><div id="chart" class="chart"></div><div id="sample-summary" class="muted"></div><div id="result-context" class="muted"></div></div>
+      <div id="chart-view" class="hidden">
+        <div id="benchmark-controls" class="benchmark-controls">
+          <label>Filter benchmarks<input id="benchmark-filter" type="search" placeholder="Name contains…"></label>
+          <label>Sort by<select id="benchmark-sort">
+            <option value="median-asc" selected>Median time (fastest first)</option>
+            <option value="median-desc">Median time (slowest first)</option>
+            <option value="variability">Relative variability</option>
+            <option value="name">Name</option>
+          </select></label>
+        </div>
+        <div id="chart" class="chart"></div>
+        <div id="sample-summary" class="muted"></div>
+        <div id="sample-spread" class="sample-spread"></div>
+        <div id="result-context" class="muted"></div>
+        <details id="repro-details" class="repro-details hidden"><summary>Reproducibility details</summary><pre id="repro-data" class="output"></pre></details>
+      </div>
       <div id="history-view" class="hidden"></div>
       <pre id="output-view" class="output hidden"></pre>
       <div id="assembly-view" class="assembly-view hidden">

@@ -122,8 +122,16 @@ class DockerRunner:
         try:
             container.start()
             self._write_source(container, code)
+            image = getattr(container, "image", None)
+            image_id = getattr(image, "id", None)
+            if not isinstance(image_id, str) or not image_id:
+                raise RuntimeError("Could not determine the compiler image identifier")
+            compiler_executable = f"clang++-{compiler.split('-')[1]}" if compiler.startswith("clang-") else "g++"
+            version_exit, compiler_version = self._exec(container, [compiler_executable, "--version"], max_output=2000)
+            if version_exit:
+                raise RuntimeError(f"Could not determine compiler version (exit {version_exit}):\n{compiler_version}")
             compile_command = [
-                f"clang++-{compiler.split('-')[1]}" if compiler.startswith("clang-") else "g++",
+                compiler_executable,
                 f"-std={opts['standard']}",
                 OPTIMIZATION_FLAGS[opts["optimization"]],
                 *(["-g"] if opts["profile"] else []),
@@ -247,6 +255,12 @@ class DockerRunner:
                 "perf_annotation": perf_annotation,
                 "perf_disassembly": perf_disassembly,
                 "profile_error": profile_error,
+                "reproducibility": {
+                    "compiler": compiler,
+                    "compiler_version": compiler_version.strip(),
+                    "image_id": image_id,
+                    "options": opts,
+                },
             }
         finally:
             container.remove(force=True)
@@ -287,6 +301,7 @@ class DockerRunner:
         raw["noop_cpu_time"] = noop
         raw["sample_elapsed_seconds"] = [sample["elapsed_seconds"] for sample in samples]
         raw["compiler"] = compiler
+        raw["reproducibility"] = samples[-1]["reproducibility"]
         raw["stdout"] = "\n".join(sample["stdout"] for sample in samples)[-MAX_LOG_BYTES:]
         return raw
 
@@ -304,6 +319,9 @@ class DockerRunner:
         compile_seconds = []
         preprocess_seconds = []
         object_sizes = []
+        peak_memory_kb_samples = []
+        link_seconds_samples = []
+        executable_sizes = []
         output = ""
         for _ in range(opts["samples"]):
             container = self._container(compiler)
@@ -322,16 +340,47 @@ class DockerRunner:
                 compile_started = time.perf_counter()
                 exit_code, output = self._exec(
                     container,
-                    [*common, "-c", "/tmp/main.cpp", "-o", "/tmp/main.o"],
+                    [
+                        "/usr/bin/time",
+                        "-f",
+                        "%M",
+                        "-o",
+                        "/tmp/quickbench-max-rss",
+                        *common,
+                        "-c",
+                        "/tmp/main.cpp",
+                        "-o",
+                        "/tmp/main.o",
+                    ],
                     environment={"LD_LIBRARY_PATH": "/opt/libcxx/lib:/usr/local/lib"},
                 )
                 compile_seconds.append(time.perf_counter() - compile_started)
                 if exit_code:
                     raise RuntimeError(f"Compilation failed (exit {exit_code}):\n{output}")
+                memory_exit, memory_output = self._exec(container, ["cat", "/tmp/quickbench-max-rss"])
+                if memory_exit:
+                    raise RuntimeError(f"Could not read peak compiler memory:\n{memory_output}")
+                try:
+                    peak_memory_kb_samples.append(int(memory_output.strip()))
+                except ValueError as exc:
+                    raise RuntimeError(f"Compiler returned invalid peak memory: {memory_output!r}") from exc
                 size_exit, size_output = self._exec(container, ["stat", "-c", "%s", "/tmp/main.o"])
                 if size_exit:
                     raise RuntimeError(f"Could not read object-file size:\n{size_output}")
                 object_sizes.append(int(size_output.strip()))
+                link_started = time.perf_counter()
+                link_exit, link_output = self._exec(
+                    container,
+                    [*common, "/tmp/main.o", "-o", "/tmp/main"],
+                    environment={"LD_LIBRARY_PATH": "/opt/libcxx/lib:/usr/local/lib"},
+                )
+                link_seconds_samples.append(time.perf_counter() - link_started)
+                if link_exit:
+                    raise RuntimeError(f"Linking failed (exit {link_exit}):\n{link_output}")
+                executable_exit, executable_output = self._exec(container, ["stat", "-c", "%s", "/tmp/main"])
+                if executable_exit:
+                    raise RuntimeError(f"Could not read executable size:\n{executable_output}")
+                executable_sizes.append(int(executable_output.strip()))
             finally:
                 container.remove(force=True)
         return {
@@ -343,5 +392,10 @@ class DockerRunner:
             "compile_stdev_seconds": statistics.pstdev(compile_seconds) if len(compile_seconds) > 1 else 0.0,
             "preprocess_seconds": median(preprocess_seconds),
             "object_size_bytes": int(median([float(size) for size in object_sizes]) or 0),
+            "peak_memory_kb": int(median([float(size) for size in peak_memory_kb_samples]) or 0),
+            "peak_memory_samples_kb": peak_memory_kb_samples,
+            "link_seconds": median(link_seconds_samples),
+            "link_samples_seconds": link_seconds_samples,
+            "executable_size_bytes": int(median([float(size) for size in executable_sizes]) or 0),
             "stdout": output,
         }

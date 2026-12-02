@@ -129,6 +129,7 @@ def test_quick_results_report_medians_and_spread(monkeypatch: Any) -> None:
             "elapsed_seconds": 0.1 * sample_index,
             "stdout": "",
             "assembly": "",
+            "reproducibility": {"compiler": "gcc-14"},
         }
 
     monkeypatch.setattr(DockerRunner, "_execute_code", execute)
@@ -169,6 +170,8 @@ def test_benchmark_symbols_selects_only_registered_functions() -> None:
 @pytest.mark.parametrize("failure", ["", "disassembly", "truncated", "annotation"])
 def test_profiled_assembly_uses_the_benchmark_binary(monkeypatch: Any, failure: str) -> None:
     class FakeContainer:
+        image = SimpleNamespace(id="sha256:test-image")
+
         def start(self) -> None:
             pass
 
@@ -179,6 +182,8 @@ def test_profiled_assembly_uses_the_benchmark_binary(monkeypatch: Any, failure: 
 
     def execute(_self: DockerRunner, _container: Any, command: list[str], *_args: Any, **kwargs: Any) -> tuple[int, str]:
         calls.append((command, kwargs))
+        if command[-1:] == ["--version"]:
+            return 0, "g++ (GCC) 14.2.0\n"
         if command == ["cat", "/tmp/result.json"]:
             return 0, '{"benchmarks": [{"name": "BM_Foo"}]}'
         if command == ["cat", "/tmp/main.s"]:
@@ -201,6 +206,20 @@ def test_profiled_assembly_uses_the_benchmark_binary(monkeypatch: Any, failure: 
     result = DockerRunner(None, FakeImages(), 30)._execute_code("gcc-14", "source", {"assembly": True, "profile": True})
 
     assert result["assembly"] == ".type _ZL6BM_Foov, @function"
+    assert result["reproducibility"] == {
+        "compiler": "gcc-14",
+        "compiler_version": "g++ (GCC) 14.2.0",
+        "image_id": "sha256:test-image",
+        "options": {
+            "standard": "c++20",
+            "optimization": "3",
+            "library": "gnu",
+            "flags": [],
+            "samples": 3,
+            "assembly": True,
+            "profile": True,
+        },
+    }
     assert result["perf_disassembly"] == ("binary disassembly\n" if not failure else "")
     if failure:
         expected = {"disassembly": "objdump failed", "truncated": "truncated", "annotation": "Segmentation fault"}
@@ -216,6 +235,8 @@ def test_profiled_assembly_uses_the_benchmark_binary(monkeypatch: Any, failure: 
 
 def test_assembly_generation_includes_source_line_information(monkeypatch: Any) -> None:
     class FakeContainer:
+        image = SimpleNamespace(id="sha256:test-image")
+
         def start(self) -> None:
             pass
 
@@ -275,6 +296,8 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
         **_kwargs: Any,
     ) -> tuple[int, str]:
         calls.append(command)
+        if command == ["cat", "/tmp/quickbench-max-rss"]:
+            return 0, "2048\n"
         return (0, "1024\n") if command[0] == "stat" else (0, "")
 
     monkeypatch.setattr(DockerRunner, "_exec", execute)
@@ -287,7 +310,13 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
     assert len(result["compile_samples_seconds"]) == 2
     assert result["seconds"] == sum(result["compile_samples_seconds"]) / 2
     assert result["object_size_bytes"] == 1024
+    assert result["peak_memory_kb"] == 2048
+    assert result["peak_memory_samples_kb"] == [2048, 2048]
+    assert result["link_seconds"] is not None
+    assert len(result["link_samples_seconds"]) == 2
+    assert result["executable_size_bytes"] == 1024
     assert len([command for command in calls if "-E" in command]) == 2
-    assert len([command for command in calls if command[0] == "g++" and "-c" in command]) == 2
+    assert len([command for command in calls if "/usr/bin/time" in command and "g++" in command and "-c" in command]) == 2
+    assert len([command for command in calls if command[0] == "g++" and "/tmp/main.o" in command]) == 2
     assert len([command for command in calls if command[0] == "sh"]) == 2
     assert all(container.removed for container in containers.created)

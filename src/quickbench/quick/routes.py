@@ -23,6 +23,7 @@ def index() -> str:
 
 def _quick_run_id(code: str, compiler: str, options: dict[str, Any]) -> str:
     cache_options = {"compiler": compiler, **options}
+    cache_options["_reproducibility_version"] = 1
     if options["assembly"]:
         cache_options["_assembly_source_mapping_version"] = 1
     return run_id("quick", code, cache_options)

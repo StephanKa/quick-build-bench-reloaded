@@ -109,6 +109,22 @@ textarea { display: block; width: 100%; height: 430px; flex: 1 0 auto; resize: v
 .comparison-series { display: grid; gap: 5px; }
 .comparison-series > div { display: grid; grid-template-columns: 58px minmax(30px, 1fr) 78px; gap: 7px; align-items: center; }
 .comparison-series .bar-track { height: 9px; }
+.comparison-series > div { grid-template-columns: minmax(58px, 90px) minmax(30px, 1fr) minmax(110px, 190px); }
+.sample-spread { display: grid; gap: 7px; margin-top: 16px; }
+.benchmark-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 12px; }
+.benchmark-controls label { min-width: 150px; }
+.benchmark-controls input, .benchmark-controls select { min-width: 150px; padding: 6px 8px; }
+.spread-row { display: grid; grid-template-columns: minmax(100px, 155px) minmax(50px, 1fr) 92px; gap: 12px; align-items: center; font-size: 11px; }
+.spread-track { position: relative; height: 18px; border-radius: 99px; background: var(--surface-alt); }
+.spread-range { position: absolute; top: 7px; height: 4px; background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.spread-point, .spread-median { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); transform: translate(-50%, -50%); }
+.spread-median { z-index: 1; width: 11px; height: 11px; border: 2px solid var(--surface); background: var(--text); }
+.repro-details { margin-top: 14px; color: var(--muted); font-size: 11px; }
+.repro-details summary { cursor: pointer; font-weight: 700; }
+.repro-details .output { margin-top: 8px; }
+.history-details { flex: 0 0 auto; color: var(--muted); }
+.history-details summary { cursor: pointer; }
+.history-details .output { position: absolute; z-index: 2; width: min(420px, 85vw); max-height: 220px; margin: 6px 0; box-shadow: var(--shadow); }
 .context { margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 11px; }
 .output { white-space: pre-wrap; overflow: auto; max-height: 350px; padding: 14px; border-radius: 7px; background: var(--surface-alt); color: var(--muted); font: 12px/1.6 "Cascadia Code", Consolas, monospace; }
 .assembly-view { padding: 14px; }

@@ -109,6 +109,7 @@ def test_quick_job_completes_and_uses_cached_result(client: FlaskClient, monkeyp
                 "context": {},
                 "benchmarks": [{"name": "BM_Test", "cpu_time": 10.0}],
                 "noop_cpu_time": 2.0,
+                "reproducibility": {"compiler": compiler, "compiler_version": "GCC 14.2.0", "image_id": "sha256:test", "options": {}},
                 "stdout": "completed",
             }
 
@@ -137,6 +138,7 @@ def test_quick_job_completes_and_uses_cached_result(client: FlaskClient, monkeyp
     run = response_json(client.get(f"/api/runs/{run_id}"))
     assert "code" not in run
     assert "share_token" not in run
+    assert run["result"]["reproducibility"]["image_id"] == "sha256:test"
     shared = client.get(f"/api/shared/{share_token}")
     assert response_json(shared)["code"] == payload["code"]
     assert shared.headers["Cache-Control"] == "no-store"

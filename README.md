@@ -1,5 +1,7 @@
 # Quick Bench Reloaded
 
+[![CI](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml/badge.svg)](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml)
+
 A single-repository, Flask-based C++ benchmark suite with Quick Bench and Build
 Bench modes. Python dependencies are managed by [uv](https://docs.astral.sh/uv/);
 there is no npm or Node build step. The UI uses server-rendered templates,
@@ -110,7 +112,12 @@ dependencies or frontend build step are required.
 
 Run sample counts are configurable from 1 to 10 (default 3). Build Bench reports
 the median compile time, individual sample times, median preprocessing time,
-and object-file size. Quick Bench can show up to 100 KB of compiler-generated
+object-file size, peak compiler RSS, link time, and linked executable size.
+Quick Bench records compiler version, image identifier, and normalized options
+for reproducibility. It shows sample distributions, supports filtering/sorting
+benchmarks, and compares selected saved runs against the latest run using
+absolute CPU times and percentage changes.
+Quick Bench can show up to 100 KB of compiler-generated
 assembly; its Assembly tab compares benchmark functions side by side and links
 assembly lines to source lines. If perf sampling is unavailable, the normal
 benchmark result and compiler assembly remain available.

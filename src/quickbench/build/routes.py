@@ -42,7 +42,7 @@ def _run_build(
         timeout,
     )
     results = [runner.run_build(name, code, options) for name in compiler_names]
-    identifier = run_id("build", code, {"compilers": compiler_names, **options})
+    identifier = run_id("build", code, {"compilers": compiler_names, "_metrics_version": 1, **options})
     result = {"compilers": results, "sample_count": options["samples"]}
     save_run(
         database,
@@ -88,7 +88,7 @@ def submit_build() -> Response | tuple[Response, int]:
         options = validate_options(options_payload, compilers[0])
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
-    identifier = run_id("build", code, {"compilers": compilers, **options})
+    identifier = run_id("build", code, {"compilers": compilers, "_metrics_version": 1, **options})
     cached = get_run(current_app.config["DATABASE"], identifier)
     if cached:
         job_id = current_app.extensions["quickbench.jobs"].submit(lambda: {"run_id": identifier, "share_token": cached["share_token"], **cached["result"]})

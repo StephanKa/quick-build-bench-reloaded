@@ -124,10 +124,10 @@
       const values = result.compilers.map((item) => ({ compiler: item.compiler, seconds: item.seconds }));
       qb.renderBars(document.getElementById("build-chart"), values, "compiler", "seconds", (value) => `${(value * 1000).toFixed(1)} ms`);
       document.getElementById("build-metrics").textContent = result.compilers
-        .map((item) => `${item.compiler}: preprocess ${(item.preprocess_seconds * 1000).toFixed(1)} ms · object ${item.object_size_bytes} B`)
+        .map((item) => `${item.compiler}: preprocess ${(item.preprocess_seconds * 1000).toFixed(1)} ms · object ${item.object_size_bytes} B · peak RSS ${item.peak_memory_kb.toFixed(0)} KiB · link ${(item.link_seconds * 1000).toFixed(1)} ms · executable ${item.executable_size_bytes} B`)
         .join(" | ");
       document.getElementById("build-output").textContent = result.compilers
-        .map((item) => `${item.compiler}\nmedian ${(item.seconds * 1000).toFixed(1)} ms · range ${(item.compile_min_seconds * 1000).toFixed(1)}–${(item.compile_max_seconds * 1000).toFixed(1)} ms · σ ${(item.compile_stdev_seconds * 1000).toFixed(1)} ms across ${item.compile_samples_seconds.length} samples\n${item.stdout || "Compiled successfully."}`)
+        .map((item) => `${item.compiler}\ncompile median ${(item.seconds * 1000).toFixed(1)} ms · range ${(item.compile_min_seconds * 1000).toFixed(1)}–${(item.compile_max_seconds * 1000).toFixed(1)} ms · σ ${(item.compile_stdev_seconds * 1000).toFixed(1)} ms across ${item.compile_samples_seconds.length} samples\nlink samples: ${(item.link_samples_seconds || []).map((value) => `${(value * 1000).toFixed(1)} ms`).join(", ")}\npeak RSS samples: ${(item.peak_memory_samples_kb || []).map((value) => `${value} KiB`).join(", ")}\n${item.stdout || "Compiled successfully."}`)
         .join("\n\n");
       document.getElementById("build-actions").classList.remove("hidden");
       document.getElementById("build-share").href = `/share/${encodeURIComponent(result.share_token)}`;

@@ -29,6 +29,7 @@ const element = (value = "") => {
       },
     },
     addEventListener: (name, callback) => listeners.set(name, callback),
+    setAttribute() {},
     click: () => listeners.get("click")(),
     dispatch: (name, event) => listeners.get(name)(event),
     append(...children) { this.children.push(...children); },
@@ -58,6 +59,12 @@ const setup = async (benchmarks, previous = null, assembly = "", overrides = {})
     noop_cpu_time: 1,
     share_token: "test",
     assembly,
+    reproducibility: {
+      compiler: "gcc-14",
+      compiler_version: "g++ (GCC) 14.2.0",
+      image_id: "sha256:test-image",
+      options: { standard: "c++20", optimization: "3", library: "gnu", flags: [], samples: 3 },
+    },
     benchmarks: benchmarks || [
       { name: "QuickBenchNoop", cpu_time: 1, relative_to_noop: 1 },
       { name: "BM_VectorPushBack", cpu_time: 1000, cpu_time_min: 950, cpu_time_max: 1050, relative_to_noop: 1000 },
@@ -66,6 +73,8 @@ const setup = async (benchmarks, previous = null, assembly = "", overrides = {})
   };
   const rendered = [];
   const comparisons = [];
+  const multiComparisons = [];
+  const spreads = [];
   const notices = [];
   const codeHighlights = [];
   const editorWrapper = element();
@@ -105,21 +114,29 @@ const setup = async (benchmarks, previous = null, assembly = "", overrides = {})
         }
         if (path === "/api/quick") return overrides.submit ? overrides.submit() : { job_id: "test" };
         if (path === "/api/runs?kind=quick") {
-          return { runs: [{ id: "previous", options: { compiler: "gcc-14", standard: "c++20" }, created_at: "2026-11-27" }] };
+          return {
+            runs: overrides.historyRuns || [{ id: "previous", options: { compiler: "gcc-14", standard: "c++20" }, created_at: "2026-11-27" }],
+          };
         }
-        if (path === "/api/runs/previous") return { result: { benchmarks: previous } };
+        if (path.startsWith("/api/runs/")) {
+          const id = path.slice("/api/runs/".length);
+          if (overrides.runDetails?.[id]) return overrides.runDetails[id];
+          if (id === "previous") return { options: { compiler: "gcc-14" }, result: { benchmarks: previous } };
+        }
         throw new Error(`Unexpected API request: ${path}`);
       },
       pollJob: async () => overrides.poll ? overrides.poll(result) : result,
       renderVerticalBars: (...args) => rendered.push(args),
       renderComparison: (...args) => comparisons.push(args),
+      renderMultiComparison: (...args) => multiComparisons.push(args),
+      renderSpread: (...args) => spreads.push(args),
       setStatus() {},
       notice: (message, isError) => notices.push({ message, isError }),
     },
   });
 
   await Promise.resolve();
-  return { getElementById, tabs, rendered, comparisons, notices, result, codeHighlights, editorWrapper, editSource };
+  return { getElementById, tabs, rendered, comparisons, multiComparisons, spreads, notices, result, codeHighlights, editorWrapper, editSource };
 };
 
 test("Benchmark progress is visible during submission and polling, then hidden on success", async () => {
@@ -261,6 +278,34 @@ test("Vertical benchmark bars use relative heights, distinct colors, and readabl
   assert.equal(chart.children[0].className, "comparison-row");
 });
 
+test("Multi-run comparisons show absolute values and spread charts show individual samples", () => {
+  const window = {};
+  runInNewContext(commonSource, {
+    window,
+    document: { getElementById: () => null, createElement: () => element() },
+  });
+  const chart = element();
+  window.qb.renderMultiComparison(chart, [{
+    name: "BM_Test",
+    series: [
+      { label: "gcc-14", value: 12, change_percent: 20 },
+      { label: "Latest", value: 10, change_percent: null },
+    ],
+  }]);
+  assert.equal(chart.children[0].className, "comparison-row");
+  assert.match(chart.children[0].children[1].children[0].children[2].textContent, /12\.00 ns \(\+20\.0% vs latest\)/);
+  const spread = element();
+  window.qb.renderSpread(spread, [{
+    name: "BM_Test",
+    cpu_time: 10,
+    cpu_time_min: 8,
+    cpu_time_max: 12,
+    cpu_time_samples: [8, 10, 12],
+  }]);
+  assert.equal(spread.children[0].className, "spread-row");
+  assert.equal(spread.children[0].children[1].children.filter((child) => child.className === "spread-point").length, 3);
+});
+
 test("Chart shows the empty state only before a benchmark result exists", async () => {
   const { getElementById, tabs, rendered } = await setup();
   const hidden = (id) => getElementById(id).classList.contains("hidden");
@@ -298,7 +343,7 @@ test("Chart uses the fastest user CPU time, regardless of order or no-op ratios"
   await getElementById("run-quick").click();
   const [, rows, , valueKey, format] = rendered[0];
   assert.deepEqual(Array.from(rows, (entry) => [entry.name, entry[valueKey]]), [
-    ["BM_Slow", 4], ["BM_Fast", 1], ["BM_Tied", 1],
+    ["BM_Fast", 1], ["BM_Tied", 1], ["BM_Slow", 4],
   ]);
   assert.equal(format(1), "1.00× fastest");
   assert.match(getElementById("result-context").textContent, /reference: BM_Fast \(50.00 ns\)/);
@@ -307,19 +352,79 @@ test("Chart uses the fastest user CPU time, regardless of order or no-op ratios"
   assert.equal(benchmarks[1].relative_to_fastest, undefined);
 });
 
-test("History excludes the harness and uses each run's own fastest benchmark", async () => {
-  const { getElementById, tabs, comparisons } = await setup(undefined, [
+test("Benchmark chart can filter and sort results", async () => {
+  const { getElementById, rendered } = await setup([
+    { name: "BM_Slow", cpu_time: 30, cpu_time_stdev: 2 },
+    { name: "BM_Fast", cpu_time: 10, cpu_time_stdev: 1 },
+  ]);
+  await getElementById("run-quick").click();
+  getElementById("benchmark-filter").value = "fast";
+  getElementById("benchmark-filter").dispatch("input");
+  assert.deepEqual(Array.from(rendered.at(-1)[1], (entry) => entry.name), ["BM_Fast"]);
+  getElementById("benchmark-filter").value = "";
+  getElementById("benchmark-sort").value = "median-desc";
+  getElementById("benchmark-sort").dispatch("change");
+  assert.deepEqual(Array.from(rendered.at(-1)[1], (entry) => entry.name), ["BM_Slow", "BM_Fast"]);
+});
+
+test("History comparison excludes the harness and reports absolute time change versus latest", async () => {
+  const { getElementById, tabs, multiComparisons, notices } = await setup(undefined, [
     { name: "QuickBenchNoop", cpu_time: 0.01 },
     { name: "BM_VectorPushBack", cpu_time: 400 },
     { name: "BM_VectorPushBack2", cpu_time: 100 },
   ]);
   await getElementById("run-quick").click();
   await tabs.find((tab) => tab.dataset.tab === "history").click();
-  await getElementById("history-view").children[0].children[1].click();
-  assert.deepEqual(Array.from(comparisons[0][1], (entry) => [entry.name, entry.previous, entry.current]), [
-    ["BM_VectorPushBack", 4, 1], ["BM_VectorPushBack2", 1, 2],
+  const history = getElementById("history-view");
+  history.children[1].children[0].checked = true;
+  await history.children[0].click();
+  assert.equal(multiComparisons.length, 1, JSON.stringify(notices));
+  assert.deepEqual(Array.from(multiComparisons[0][1], (entry) => [
+    entry.name,
+    Array.from(entry.series, (series) => [series.value, series.change_percent]),
+  ]), [
+    ["BM_VectorPushBack", [[400, -60], [1000, null]]],
+    ["BM_VectorPushBack2", [[100, -95], [2000, null]]],
   ]);
-  assert.match(getElementById("result-context").textContent, /each run's fastest user benchmark/);
+  assert.match(getElementById("result-context").textContent, /positive values mean the saved run was slower/);
+});
+
+test("History compares multiple saved runs and identifies each series", async () => {
+  const { getElementById, tabs, multiComparisons, notices } = await setup([
+    { name: "BM_Test", cpu_time: 10 },
+  ], null, "", {
+    historyRuns: [
+      { id: "previous", options: { compiler: "gcc-14", standard: "c++20" }, created_at: "2026-11-27" },
+      { id: "older", options: { compiler: "clang-20", standard: "c++23" }, created_at: "2026-11-26" },
+    ],
+    runDetails: {
+      previous: { options: { compiler: "gcc-14" }, result: { benchmarks: [{ name: "BM_Test", cpu_time: 20 }] } },
+      older: { options: { compiler: "clang-20" }, result: { benchmarks: [{ name: "BM_Test", cpu_time: 30 }] } },
+    },
+  });
+  await getElementById("run-quick").click();
+  await tabs.find((tab) => tab.dataset.tab === "history").click();
+  const history = getElementById("history-view");
+  history.children[1].children[0].checked = true;
+  history.children[2].children[0].checked = true;
+  await history.children[0].click();
+  assert.equal(multiComparisons.length, 1, JSON.stringify(notices));
+  assert.equal(multiComparisons[0][1][0].series.length, 3);
+  assert.equal(multiComparisons[0][1][0].series[0].label.startsWith("gcc-14"), true);
+  assert.equal(multiComparisons[0][1][0].series[1].label.startsWith("clang-20"), true);
+  assert.equal(multiComparisons[0][1][0].series[2].label, "Latest");
+});
+
+test("Reproducibility details and sample spread are shown with a benchmark result", async () => {
+  const { getElementById, spreads, result } = await setup([
+    { name: "BM_Test", cpu_time: 10, cpu_time_min: 8, cpu_time_max: 12, cpu_time_samples: [8, 10, 12] },
+  ]);
+  await getElementById("run-quick").click();
+  assert.equal(spreads.length, 1);
+  assert.equal(spreads[0][1][0].cpu_time_samples.length, 3);
+  assert.equal(getElementById("repro-details").classList.contains("hidden"), false);
+  assert.match(getElementById("repro-data").textContent, /sha256:test-image/);
+  assert.equal(result.reproducibility.image_id, "sha256:test-image");
 });
 
 test("Unusable timing results show an error instead of an invalid reference", async () => {

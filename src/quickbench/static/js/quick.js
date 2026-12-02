@@ -54,6 +54,7 @@
   const compilerSelect = document.getElementById("compiler");
   const standardSelect = document.getElementById("standard");
   const runButton = document.getElementById("run-quick");
+  let chartBenchmarks = [];
   const standardsByCompiler = new Map();
   const librariesByCompiler = new Map();
   const stateKey = "qb-quick-state";
@@ -169,6 +170,30 @@
       benchmarks: benchmarks.map((entry) => ({ ...entry, relative_to_fastest: entry.cpu_time / reference.cpu_time })),
     };
   };
+
+  const renderBenchmarkView = () => {
+    const filter = document.getElementById("benchmark-filter").value.trim().toLowerCase();
+    const sort = document.getElementById("benchmark-sort").value || "median-asc";
+    const benchmarks = chartBenchmarks
+      .filter((entry) => entry.name.toLowerCase().includes(filter))
+      .sort((left, right) => {
+        if (sort === "name") return left.name.localeCompare(right.name);
+        if (sort === "median-desc") return right.cpu_time - left.cpu_time;
+        if (sort === "variability") return (Number(right.cpu_time_stdev || 0) / right.cpu_time) - (Number(left.cpu_time_stdev || 0) / left.cpu_time);
+        return left.cpu_time - right.cpu_time;
+      });
+    qb.renderVerticalBars(
+      document.getElementById("chart"),
+      benchmarks,
+      "name",
+      "relative_to_fastest",
+      (value) => `${value.toFixed(2)}× fastest`,
+    );
+    qb.renderSpread(document.getElementById("sample-spread"), benchmarks);
+  };
+
+  document.getElementById("benchmark-filter").addEventListener("input", renderBenchmarkView);
+  document.getElementById("benchmark-sort").addEventListener("change", renderBenchmarkView);
 
   const benchmarkNames = (benchmarks) => [...new Set(benchmarks
     .filter((entry) => entry.name !== "QuickBenchNoop")
@@ -474,42 +499,70 @@
       const { runs } = await qb.api("/api/runs?kind=quick");
       view.replaceChildren();
       if (!runs.length) view.textContent = "No saved runs yet.";
+      const selections = [];
+      const compareButton = document.createElement("button");
+      compareButton.className = "secondary";
+      compareButton.textContent = "Compare selected with latest";
+      compareButton.disabled = !window.qbLastResult;
+      compareButton.addEventListener("click", async () => {
+        const selected = selections.filter((selection) => selection.checkbox.checked);
+        const current = window.qbLastResult;
+        if (!current) return qb.notice("Run a benchmark before comparing history.", true);
+        if (!selected.length) return qb.notice("Select at least one saved run to compare.", true);
+        try {
+          const previousRuns = await Promise.all(selected.map(({ item }) => qb.api(`/api/runs/${encodeURIComponent(item.id)}`)));
+          const datasets = [
+            ...previousRuns.map((run, index) => ({
+              label: `${run.options.compiler} · ${new Date(selected[index].item.created_at).toLocaleString()}`,
+              result: run.result,
+            })),
+            { label: "Latest", result: current },
+          ];
+          const latestByName = new Map(chartResults(current).benchmarks.map((entry) => [entry.name, entry]));
+          const values = [];
+          for (const [name, latest] of latestByName) {
+            const series = datasets.flatMap((dataset) => {
+              const benchmark = dataset.result.benchmarks?.find((entry) => entry.name === name);
+              if (!benchmark || !Number.isFinite(benchmark.cpu_time) || benchmark.cpu_time <= 0) return [];
+              return [{
+                label: dataset.label,
+                value: benchmark.cpu_time,
+                change_percent: dataset.label === "Latest" ? null : ((benchmark.cpu_time - latest.cpu_time) / latest.cpu_time) * 100,
+              }];
+            });
+            if (series.length > 1) values.push({ name, series });
+          }
+          if (!values.length) return qb.notice("No matching benchmark names between selected runs.");
+          qb.renderMultiComparison(document.getElementById("chart"), values);
+          document.getElementById("benchmark-controls").classList.add("hidden");
+          document.getElementById("sample-spread").classList.add("hidden");
+          document.getElementById("sample-summary").textContent = `Absolute median CPU time · ${previousRuns.length} saved run${previousRuns.length === 1 ? "" : "s"} plus latest`;
+          document.getElementById("result-context").textContent = "Percentage change is measured against the latest run; positive values mean the saved run was slower.";
+          await activateTab("chart");
+        } catch (error) {
+          qb.notice(error.message, true);
+        }
+      });
+      if (runs.length) view.append(compareButton);
       for (const item of runs) {
         const row = document.createElement("div");
         row.className = "history-item";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.setAttribute("aria-label", `Select saved run from ${item.created_at}`);
         const label = document.createElement("span");
         label.textContent = `${item.options.compiler} · ${item.options.standard} · ${new Date(item.created_at).toLocaleString()}`;
-        const button = document.createElement("button");
-        button.className = "secondary";
-        button.textContent = "Compare";
-        button.addEventListener("click", async () => {
-          try {
-            const previous = await qb.api(`/api/runs/${encodeURIComponent(item.id)}`);
-            const current = window.qbLastResult;
-            if (!current) return;
-            const oldRows = chartResults(previous.result).benchmarks;
-            const newRows = chartResults(current).benchmarks;
-            const values = [];
-            for (const old of oldRows) {
-              const next = newRows.find((candidate) => candidate.name === old.name);
-              if (next) {
-                values.push({ name: old.name, previous: old.relative_to_fastest, current: next.relative_to_fastest });
-              }
-            }
-            if (values.length) {
-              qb.renderComparison(document.getElementById("chart"), values);
-              document.getElementById("result-context").textContent =
-                `Previous: ${item.options.compiler} · current: ${current.compiler} · values are relative to each run's fastest user benchmark`;
-            } else {
-              qb.notice("No matching benchmark names between runs.");
-            }
-            await activateTab("chart");
-          } catch (error) {
-            qb.notice(error.message, true);
-          }
-        });
-        row.append(label, button);
+        const details = document.createElement("details");
+        details.className = "history-details";
+        const summary = document.createElement("summary");
+        summary.textContent = "Details";
+        const reproducibility = document.createElement("pre");
+        reproducibility.className = "output";
+        reproducibility.textContent = JSON.stringify(item.result?.reproducibility || { compiler: item.options.compiler, options: item.options }, null, 2);
+        details.append(summary, reproducibility);
+        row.append(checkbox, label, details);
         view.append(row);
+        selections.push({ item, checkbox });
       }
     } catch (error) {
       qb.notice(error.message, true);
@@ -537,18 +590,18 @@
       document.getElementById("export-run").href = `/api/shared/${encodeURIComponent(result.share_token)}/export`;
       document.getElementById("empty-state").classList.add("hidden");
       document.getElementById("chart-view").classList.remove("hidden");
-      qb.renderVerticalBars(
-        document.getElementById("chart"),
-        benchmarks,
-        "name",
-        "relative_to_fastest",
-        (value) => `${value.toFixed(2)}× fastest`,
-      );
+      document.getElementById("sample-spread").classList.remove("hidden");
+      chartBenchmarks = benchmarks;
+      document.getElementById("benchmark-controls").classList.remove("hidden");
+      renderBenchmarkView();
       document.getElementById("sample-summary").textContent = benchmarks
         .map((entry) => `${entry.name}: median ${Number(entry.cpu_time).toFixed(2)} ns · range ${Number(entry.cpu_time_min).toFixed(2)}–${Number(entry.cpu_time_max).toFixed(2)} ns`)
         .join(" | ");
       document.getElementById("result-context").textContent =
         `${result.compiler} · ${result.context?.host_name || "host"} · ${result.sample_count} samples (median) · reference: ${reference.name} (${reference.cpu_time.toFixed(2)} ns)`;
+      const reproducibility = document.getElementById("repro-details");
+      reproducibility.classList.toggle("hidden", !result.reproducibility);
+      document.getElementById("repro-data").textContent = result.reproducibility ? JSON.stringify(result.reproducibility, null, 2) : "";
       document.getElementById("output-view").textContent = result.stdout || "No compiler output.";
       let functions = assemblyFunctions(result.assembly || "", result.benchmarks);
       let profileError = (result.profile_error || "").trim();
