@@ -5,6 +5,17 @@ on:
   pull_request:
 
 jobs:
+  docker-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build application image
+        run: docker build --tag quickbench-app:ci .
+      - name: Build GCC compiler image
+        run: docker build --file docker/compilers/gcc.Dockerfile --tag quickbench-gcc:ci .
+      - name: Build Clang compiler image
+        run: docker build --file docker/compilers/clang.Dockerfile --tag quickbench-clang:ci .
+
   test:
     runs-on: ubuntu-latest
     strategy:
