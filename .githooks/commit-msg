@@ -1,0 +1,10 @@
+#!/bin/sh
+
+subject=
+IFS= read -r subject < "$1" || [ -n "$subject" ]
+
+if ! printf '%s\n' "$subject" | LC_ALL=C grep -Eq '^\((feat|doc|bugfix|CI)\) [[:space:]]*[^[:space:]]'; then
+    echo "Invalid commit message. Use (feat), (doc), (bugfix), or (CI), followed by a space and a description." >&2
+    echo "Example: (feat) add a benchmark" >&2
+    exit 1
+fi
