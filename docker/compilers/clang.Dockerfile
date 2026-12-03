@@ -22,17 +22,19 @@ RUN git clone --depth 1 --branch v${BENCHMARK_VERSION} https://github.com/google
     && cmake -S /tmp/benchmark -B /tmp/benchmark/build \
       -DCMAKE_BUILD_TYPE=Release -DBENCHMARK_ENABLE_TESTING=OFF \
       -DCMAKE_CXX_COMPILER=clang++-${LLVM_VERSION} \
+      -DCMAKE_CXX_FLAGS="-Wno-c2y-extensions" \
     && cmake --build /tmp/benchmark/build --parallel \
     && cmake --install /tmp/benchmark/build \
     && cmake -S /tmp/benchmark -B /tmp/benchmark/build-libcxx \
       -DCMAKE_BUILD_TYPE=Release -DBENCHMARK_ENABLE_TESTING=OFF \
       -DCMAKE_CXX_COMPILER=clang++-${LLVM_VERSION} \
-      -DCMAKE_CXX_FLAGS="-stdlib=libc++" -DCMAKE_INSTALL_PREFIX=/opt/libcxx \
+      -DCMAKE_CXX_FLAGS="-stdlib=libc++ -Wno-c2y-extensions" -DCMAKE_INSTALL_PREFIX=/opt/libcxx \
     && cmake --build /tmp/benchmark/build-libcxx --parallel \
     && cmake --install /tmp/benchmark/build-libcxx \
     && rm -rf /tmp/benchmark
 
-RUN useradd --create-home --uid 1000 --shell /usr/sbin/nologin builder
+RUN userdel --remove ubuntu \
+    && useradd --create-home --uid 1000 --shell /usr/sbin/nologin builder
 COPY docker/commands/about-me /usr/local/bin/about-me
 RUN chmod 0555 /usr/local/bin/about-me
 USER builder
