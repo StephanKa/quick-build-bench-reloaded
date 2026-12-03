@@ -5,7 +5,8 @@ LABEL org.quickbench.family="clang" org.quickbench.version="${LLVM_VERSION}"
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential ca-certificates cmake curl git gnupg lsb-release linux-perf time \
+    build-essential ca-certificates cmake curl git gnupg     lsb-release linux-tools-generic time \
+        && ln -s "$(ls /usr/lib/linux-tools/*/perf | head -n 1)" /usr/local/bin/perf \
     && mkdir -p /etc/apt/keyrings \
     && curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key \
        | gpg --dearmor -o /etc/apt/keyrings/llvm.gpg \
