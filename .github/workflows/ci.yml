@@ -66,6 +66,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.12", "3.13"]
     steps:
@@ -78,8 +79,27 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --python ${{ matrix.python-version }} --dev
       - run: uv run pytest
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run black --check .
-      - run: uv run mypy
-      - run: uv run pylint src/quickbench tests scripts
+
+  static-analysis:
+    name: ${{ matrix.tool.name }} (Python ${{ matrix.python-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.13"]
+        tool:
+          - { name: ruff check, command: uv run ruff check . }
+          - { name: ruff format, command: uv run ruff format --check . }
+          - { name: black, command: uv run black --check . }
+          - { name: mypy, command: uv run mypy }
+          - { name: pylint, command: uv run pylint src/quickbench tests scripts }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: uv sync --python ${{ matrix.python-version }} --dev
+      - run: ${{ matrix.tool.command }}
