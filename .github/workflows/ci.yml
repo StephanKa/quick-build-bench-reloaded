@@ -18,16 +18,50 @@ jobs:
       - name: Check release history and version
         run: python scripts/check_release.py "$GITHUB_REF_NAME"
 
-  docker-build:
+  app-image:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Build application image
         run: docker build --tag quickbench-app:ci .
-      - name: Build GCC compiler image
-        run: docker build --file docker/compilers/gcc.Dockerfile --tag quickbench-gcc:ci .
-      - name: Build Clang compiler image
-        run: docker build --file docker/compilers/clang.Dockerfile --tag quickbench-clang:ci .
+
+  compiler-matrix:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.catalog.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Read compiler catalogue
+        id: catalog
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, tomllib
+          with open("compilers.toml", "rb") as file:
+              catalog = tomllib.load(file)
+          include = [
+              {
+                  "name": name,
+                  "dockerfile": entry["dockerfile"],
+                  "build_args": " ".join(f"--build-arg {key}={value}" for key, value in entry.get("build_args", {}).items()),
+              }
+              for name, entry in catalog.items()
+          ]
+          print("matrix=" + json.dumps({"include": include}))
+          PY
+
+  compiler-images:
+    needs: compiler-matrix
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.compiler-matrix.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build ${{ matrix.name }} image
+        run: docker build --file ${{ matrix.dockerfile }} ${{ matrix.build_args }} --tag quickbench-${{ matrix.name }}:ci .
 
   test:
     runs-on: ubuntu-latest
