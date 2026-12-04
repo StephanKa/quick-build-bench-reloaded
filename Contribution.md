@@ -57,6 +57,8 @@ image setup.
 - Keep changes focused and follow the existing patterns and formatting.
 - Add or update tests for behavior that changes, and update user-facing
   documentation when needed.
+- Update the `Unreleased` section of `CHANGELOG.md` for notable user-visible
+  changes. Routine internal changes do not need a changelog entry.
 - Avoid committing local data, generated files, credentials, or unrelated
   changes.
 - Before submitting, review the diff and confirm the checks relevant to your

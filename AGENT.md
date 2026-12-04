@@ -25,6 +25,8 @@ compile-time benchmarks in Docker containers. Python code lives in
 
 - Keep changes focused and preserve existing route, database, and result
   formats unless the task calls for changing them.
+- Update the `Unreleased` section of `CHANGELOG.md` for notable user-visible
+  changes; routine internal changes do not need a changelog entry.
 - The runner executes submitted C++ inside constrained containers. Preserve
   network isolation, read-only root filesystems, non-root execution, resource
   limits, and capability restrictions when changing Docker behavior.
