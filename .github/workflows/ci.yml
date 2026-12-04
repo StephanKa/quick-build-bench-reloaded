@@ -155,12 +155,11 @@ jobs:
           node --test tests/test_browser_smoke.js
 
   static-analysis:
-    name: ${{ matrix.tool.name }} (Python ${{ matrix.python-version }})
+    name: ${{ matrix.tool.name }} (Python ${{ env.DEFAULT_PYTHON_VERSION }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.12", "3.13"]
         tool:
           - { name: ruff check, command: uv run ruff check . }
           - { name: ruff format, command: uv run ruff format --check . }
@@ -174,6 +173,6 @@ jobs:
           enable-cache: true
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
-      - run: uv sync --python ${{ matrix.python-version }} --dev
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
+      - run: uv sync --python ${{ env.DEFAULT_PYTHON_VERSION }} --dev
       - run: ${{ matrix.tool.command }}
