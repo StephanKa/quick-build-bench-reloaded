@@ -16,6 +16,25 @@ node --test tests/test_quick_ui.js tests/test_commit_msg_hook.js
   release checker. Docker interactions are mocked; a daemon is not required.
 - JavaScript tests use Node's built-in runner and need no npm dependencies.
   The commit-hook test also uses Git.
+- Docker integration tests are skipped unless `QB_INTEGRATION_COMPILER` names
+  an available image. They run real Quick Bench and Build Bench examples and
+  verify containers are cleaned up:
+
+  ```sh
+  uv run quickbench images build gcc-14
+  QB_INTEGRATION_COMPILER=gcc-14 uv run pytest tests/test_docker_integration.py
+  ```
+
+- The Playwright browser smoke test is separate because it needs Chromium and
+  the optional `playwright` npm package. It runs against a local Flask server
+  and stubs benchmark API responses:
+
+  ```sh
+  npm install --no-save --no-package-lock playwright
+  npx playwright install chromium
+  uv run flask --app quickbench:create_app run --host 127.0.0.1 --port 4000
+  node --test tests/test_browser_smoke.js
+  ```
 - Run a focused Python test with, for example,
   `uv run pytest tests/test_runner.py`; append `-k expression` to select cases.
 
@@ -31,9 +50,10 @@ uv run mypy
 uv run pylint src/quickbench tests scripts
 ```
 
-CI runs the Python checks on Python 3.12 and 3.13 and separately builds the
-application and compiler images. The Node tests above are local checks, not
-steps in the current CI workflow.
+CI runs the Python tests on Python 3.12–3.15, runs the Node and Playwright
+browser tests, and separately builds the application and compiler images.
+GCC 14 and Clang 19 image jobs also execute the Docker integration tests against
+their built images.
 
 ## Manual end-to-end smoke test
 

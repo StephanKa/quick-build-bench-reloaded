@@ -107,11 +107,11 @@ uv run black --check .
 uv run mypy
 uv run pylint src/quickbench tests scripts
 uv run python scripts/vendor.py
-node --test tests/test_quick_ui.js
+node --test tests/test_quick_ui.js tests/test_commit_msg_hook.js
 ```
 
-The chart-tab regression test uses Node's built-in test runner; no npm
-dependencies or frontend build step are required.
+The JavaScript tests use Node's built-in test runner; no npm dependencies or
+frontend build step are required.
 
 Run sample counts are configurable from 1 to 10 (default 3). Build Bench reports
 the median compile time, individual sample times, median preprocessing time,
