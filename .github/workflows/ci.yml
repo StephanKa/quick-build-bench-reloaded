@@ -44,6 +44,7 @@ jobs:
           include = [
               {
                   "name": name,
+                  "title": f"{entry['family']} version {entry['version']}",
                   "dockerfile": entry["dockerfile"],
                   "build_args": " ".join(f"--build-arg {key}={value}" for key, value in entry.get("build_args", {}).items()),
               }
@@ -53,6 +54,7 @@ jobs:
           PY
 
   compiler-images:
+    name: ${{ matrix.title }}
     needs: compiler-matrix
     runs-on: ubuntu-latest
     strategy:
@@ -60,7 +62,7 @@ jobs:
       matrix: ${{ fromJson(needs.compiler-matrix.outputs.matrix) }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build ${{ matrix.name }} image
+      - name: Build ${{ matrix.title }} image
         run: docker build --file ${{ matrix.dockerfile }} ${{ matrix.build_args }} --tag quickbench-${{ matrix.name }}:ci .
 
   test:
