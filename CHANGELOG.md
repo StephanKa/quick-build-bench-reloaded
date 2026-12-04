@@ -22,5 +22,6 @@ Notable changes to Quick Bench Reloaded are documented here.
 - Python 3.15 is the default for uv, the application image, and non-matrix CI
   jobs; Python 3.12 remains supported and tested.
 - CI publishes XML and HTML coverage reports.
-- Contributor guidance and an optional local commit-message hook.
+- Contributor guidance, Docker/Python/JavaScript specialist agents, and an
+  optional local commit-message hook.
 - Release instructions and an automated changelog-to-history check.
