@@ -99,7 +99,21 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --python ${{ matrix.python-version }} --dev
-      - run: uv run pytest
+      - name: Run tests with coverage
+        if: matrix.python-version == env.DEFAULT_PYTHON_VERSION
+        run: uv run pytest --cov=quickbench --cov-report=term-missing:skip-covered --cov-report=xml:coverage.xml --cov-report=html:htmlcov
+      - name: Run tests
+        if: matrix.python-version != env.DEFAULT_PYTHON_VERSION
+        run: uv run pytest
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.python-version == env.DEFAULT_PYTHON_VERSION
+        with:
+          name: python-coverage
+          path: |
+            coverage.xml
+            htmlcov/
+          if-no-files-found: warn
+          retention-days: 14
 
   javascript-test:
     runs-on: ubuntu-latest

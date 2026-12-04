@@ -53,7 +53,8 @@ uv run pylint src/quickbench tests scripts
 CI runs the Python tests on Python 3.12–3.15, runs the Node and Playwright
 browser tests, and separately builds the application and compiler images.
 GCC 14 and Clang 19 image jobs also execute the Docker integration tests against
-their built images.
+their built images. The default Python version job reports line coverage and
+uploads XML and HTML reports as the `python-coverage` artifact.
 
 ## Manual end-to-end smoke test
 
