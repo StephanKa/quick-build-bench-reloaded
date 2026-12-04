@@ -15,8 +15,8 @@ COMPILER = os.environ.get("QB_INTEGRATION_COMPILER")
 pytestmark = pytest.mark.skipif(not COMPILER, reason="Set QB_INTEGRATION_COMPILER to run Docker integration tests")
 
 
-@pytest.fixture(scope="module")
-def runtime() -> Iterator[tuple[DockerClient, ImageService, DockerRunner]]:
+@pytest.fixture(name="runtime", scope="module")
+def compiler_runtime() -> Iterator[tuple[DockerClient, ImageService, DockerRunner]]:
     client = DockerClient.from_env()
     try:
         images = ImageService(client, Path("compilers.toml"))
