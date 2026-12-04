@@ -1,5 +1,7 @@
 # Documentation
 
+- [Agent guide](../AGENT.md): repository-specific development and agent notes.
+- [Build](../BUILD.md): build the application and compiler images.
 - [Setup](setup.md): prerequisites, Python and uv, and local execution.
 - [Infrastructure and Docker](infrastructure.md): Compose, compiler images,
   configuration, persistence, and security.
