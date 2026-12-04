@@ -16,6 +16,11 @@ Notable changes to Quick Bench Reloaded are documented here.
 - Quick Bench reproducibility metadata, sample distributions, and benchmark
   filtering and sorting.
 - Light and dark themes, C++ syntax highlighting, and progress indicators.
-- CI builds for the application and compiler images.
+- CI builds and caches the application and compiler images.
+- CI tests Python 3.12–3.15, runs JavaScript and browser smoke tests, and
+  exercises real Docker integrations with GCC 14 and Clang 19.
+- Python 3.15 is the default for uv, the application image, and non-matrix CI
+  jobs; Python 3.12 remains supported and tested.
+- CI publishes XML and HTML coverage reports.
 - Contributor guidance and an optional local commit-message hook.
 - Release instructions and an automated changelog-to-history check.

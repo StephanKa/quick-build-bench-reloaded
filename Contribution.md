@@ -6,7 +6,8 @@ work begins.
 
 ## Development setup
 
-The application requires Python 3.12 or newer. Install
+Python 3.15 is the default development version. Python 3.12 is the minimum
+supported version and is tested in CI. Install
 [uv](https://docs.astral.sh/uv/) and, for Docker-related development, a running
 Docker daemon in Linux or WSL. From the repository root, install the development
 dependencies:

@@ -15,7 +15,7 @@ flowchart LR
 ```
 
 - Compose builds the application image and runs Gunicorn with one worker and
-  four threads. The image uses Python 3.13 and uv.
+  four threads. The image uses Python 3.15 and uv.
 - The named volume stores the SQLite database and persists across ordinary
   `docker compose down` and restarts.
 - Compiler images and temporary benchmark containers belong to the host Docker

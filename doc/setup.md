@@ -4,7 +4,8 @@
 
 ## Tools
 
-- Python 3.12 or newer; CI tests Python 3.12 and 3.13.
+- Python 3.15 is the default; Python 3.12 is the minimum supported version.
+  CI tests Python 3.12–3.15.
 - [uv](https://docs.astral.sh/uv/getting-started/installation/) for dependency
   management and commands.
 - Docker Engine and the Docker Compose plugin, running in Linux or WSL, for
@@ -27,7 +28,7 @@ uv sync --dev
 ```
 
 uv creates `.venv` and resolves the dependencies from `pyproject.toml`.
-To select an installed Python explicitly, use `uv sync --python 3.12 --dev`.
+To select an installed Python explicitly, use `uv sync --python 3.15 --dev`.
 Use `uv run` to execute commands in the project environment; activation is not
 required.
 

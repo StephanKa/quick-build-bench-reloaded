@@ -42,6 +42,9 @@ uv run quickbench images build gcc-14 clang-19
 uv run flask --app quickbench:create_app run --host 127.0.0.1 --port 4000
 ```
 
+The project defaults to Python 3.15 via `.python-version`. Python 3.12 remains
+the minimum supported version and is tested in CI.
+
 Open <http://127.0.0.1:4000>. To enable protected image administration, set
 `QB_ADMIN_TOKEN` before starting the app. Do not expose the Docker socket or
 admin endpoint to untrusted users.
