@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from quickbench.db import (
@@ -98,3 +99,18 @@ def test_rate_limit_counts_requests_within_window(tmp_path: Path) -> None:
     assert consume_rate_limit(database, "127.0.0.1", 1, 60)
     assert not consume_rate_limit(database, "127.0.0.1", 1, 60)
     assert consume_rate_limit(database, "127.0.0.2", 1, 60)
+
+
+def test_concurrent_run_writes_remain_persisted(tmp_path: Path) -> None:
+    database = str(tmp_path / "concurrent.sqlite3")
+    init_db(database)
+
+    def save(index: int) -> None:
+        save_run(database, f"run-{index}", "quick", f"code-{index}", {}, {"benchmarks": []}, "")
+
+    with ThreadPoolExecutor(max_workers=8) as executor:
+        list(executor.map(save, range(24)))
+
+    runs = list_runs(database, "quick", limit=100)
+    assert len(runs) == 24
+    assert {run["id"] for run in runs} == {f"run-{index}" for index in range(24)}

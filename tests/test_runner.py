@@ -114,6 +114,34 @@ def test_write_source_reports_command_failure(monkeypatch: Any) -> None:
         DockerRunner(None, FakeImages(), 30)._write_source(object(), "int main() {}")
 
 
+def test_container_is_removed_when_compilation_fails(monkeypatch: Any) -> None:
+    class FakeContainer:
+        removed = False
+        image = SimpleNamespace(id="sha256:test-image")
+
+        def start(self) -> None:
+            pass
+
+        def remove(self, force: bool) -> None:
+            assert force
+            self.removed = True
+
+    container = FakeContainer()
+
+    def execute(_self: DockerRunner, _container: FakeContainer, command: list[str], *_args: Any, **_kwargs: Any) -> tuple[int, str]:
+        if command[-1:] == ["--version"]:
+            return 0, "g++ (GCC) 14.2.0"
+        return 1, "syntax error"
+
+    monkeypatch.setattr(DockerRunner, "_container", lambda *_args: container)
+    monkeypatch.setattr(DockerRunner, "_write_source", lambda *_args: None)
+    monkeypatch.setattr(DockerRunner, "_exec", execute)
+    with pytest.raises(RuntimeError, match="Compilation failed"):
+        DockerRunner(None, FakeImages(), 30)._execute_code("gcc-14", "invalid source", {"assembly": False})
+
+    assert container.removed
+
+
 def test_quick_results_report_medians_and_spread(monkeypatch: Any) -> None:
     sample_index = 0
 

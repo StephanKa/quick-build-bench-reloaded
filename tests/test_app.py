@@ -159,6 +159,138 @@ def test_quick_job_completes_and_uses_cached_result(client: FlaskClient, monkeyp
     assert FakeRunner.calls == 1
 
 
+def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    class FakeRunner:
+        calls: ClassVar[list[str]] = []
+
+        def __init__(self, *_args: Any) -> None:
+            pass
+
+        def run_build(self, compiler: str, _code: str, _options: dict[str, Any]) -> dict[str, Any]:
+            type(self).calls.append(compiler)
+            return {"compiler": compiler, "seconds": 1.25, "stdout": f"{compiler} output"}
+
+    monkeypatch.setattr("quickbench.build.routes.DockerRunner", FakeRunner)
+    app = client.application
+    app.extensions["quickbench.images"].present.update({"gcc-14", "clang-19"})
+    payload = {"code": "int calculate() { return 42; }", "compilers": ["gcc-14", "clang-19"], "options": {"samples": 1}}
+
+    submission = client.post("/api/build", json=payload)
+    assert submission.status_code == 202
+    job_id = response_json(submission)["job_id"]
+    for _ in range(500):
+        response = client.get(f"/api/jobs/{job_id}")
+        if response_json(response)["status"] in {"done", "error"}:
+            break
+        time.sleep(0.01)
+    result = response_json(response)["result"]
+    assert [item["compiler"] for item in result["compilers"]] == ["gcc-14", "clang-19"]
+    assert result["sample_count"] == 1
+    assert FakeRunner.calls == ["gcc-14", "clang-19"]
+
+    cached = client.post("/api/build", json=payload)
+    assert cached.status_code == 202
+    for _ in range(500):
+        response = client.get(f"/api/jobs/{response_json(cached)['job_id']}")
+        if response_json(response)["status"] in {"done", "error"}:
+            break
+        time.sleep(0.01)
+    assert response_json(response)["status"] == "done"
+    assert FakeRunner.calls == ["gcc-14", "clang-19"]
+
+
+def test_build_request_validation_rejects_invalid_compilers_and_options(client: FlaskClient) -> None:
+    client.application.extensions["quickbench.images"].present.add("gcc-14")
+    invalid_requests = [
+        ({"code": "int main() {}", "compilers": []}, 400),
+        ({"code": "int main() {}", "compilers": ["gcc-14", "gcc-14"]}, 400),
+        ({"code": "int main() {}", "compilers": ["clang-19"]}, 503),
+        ({"code": "int main() {}", "compilers": ["gcc-14"], "options": {"samples": 0}}, 400),
+    ]
+
+    for payload, expected_status in invalid_requests:
+        assert client.post("/api/build", json=payload).status_code == expected_status
+
+
+def test_build_job_failure_is_reported_by_job_endpoint(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    class FailingRunner:
+        def __init__(self, *_args: Any) -> None:
+            pass
+
+        def run_build(self, *_args: Any) -> dict[str, Any]:
+            raise RuntimeError("link failed")
+
+    monkeypatch.setattr("quickbench.build.routes.DockerRunner", FailingRunner)
+    client.application.extensions["quickbench.images"].present.add("gcc-14")
+    submission = client.post("/api/build", json={"code": "int main() {}", "compilers": ["gcc-14"]})
+    assert submission.status_code == 202
+
+    for _ in range(500):
+        response = client.get(f"/api/jobs/{response_json(submission)['job_id']}")
+        if response.status_code == 500:
+            break
+        time.sleep(0.01)
+    assert response.status_code == 500
+    assert response_json(response)["status"] == "error"
+    assert response_json(response)["error"] == "link failed"
+
+
+def test_quick_job_failure_is_reported_by_job_endpoint(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
+    class FailingRunner:
+        def __init__(self, *_args: Any) -> None:
+            pass
+
+        def run_quick(self, *_args: Any) -> dict[str, Any]:
+            raise RuntimeError("compiler failed")
+
+    monkeypatch.setattr("quickbench.quick.routes.DockerRunner", FailingRunner)
+    client.application.extensions["quickbench.images"].present.add("gcc-14")
+    submission = client.post("/api/quick", json={"code": "void test() {}", "compiler": "gcc-14"})
+    assert submission.status_code == 202
+
+    for _ in range(500):
+        response = client.get(f"/api/jobs/{response_json(submission)['job_id']}")
+        if response.status_code == 500:
+            break
+        time.sleep(0.01)
+    assert response.status_code == 500
+    assert response_json(response)["status"] == "error"
+    assert response_json(response)["error"] == "compiler failed"
+
+
+def test_history_and_run_detail_do_not_expose_private_fields(client: FlaskClient) -> None:
+    database = client.application.config["DATABASE"]
+    result = {
+        "stdout": "private compiler log",
+        "assembly": "private assembly",
+        "perf_annotation": "private annotation",
+        "perf_disassembly": "private disassembly",
+        "benchmarks": [{"name": "BM_Test"}],
+        "compilers": [{"compiler": "gcc-14", "stdout": "nested build log"}],
+    }
+    save_run(database, "private-run", "quick", "private source", {"compiler": "gcc-14"}, result, "private output")
+
+    detail = client.get("/api/runs/private-run")
+    history = client.get("/api/runs?kind=quick")
+    for response in (detail, history):
+        body = response.get_data(as_text=True)
+        assert "private source" not in body
+        assert "private compiler log" not in body
+        assert "private assembly" not in body
+        assert "private annotation" not in body
+        assert "private disassembly" not in body
+        assert "nested build log" not in body
+        assert "share_token" not in body
+
+
+def test_invalid_share_tokens_and_unauthorized_admin_mutations_are_rejected(client: FlaskClient) -> None:
+    assert client.get("/api/shared/not-a-token").status_code == 404
+    assert client.get("/api/shared/not-a-token/export").status_code == 404
+    assert client.get("/share/not-a-token").headers["Cache-Control"] == "no-store"
+    assert client.post("/api/admin/images/gcc-14/build").status_code == 403
+    assert client.delete("/api/admin/images/gcc-14").status_code == 403
+
+
 def test_admin_requires_token(client: FlaskClient) -> None:
     assert client.get("/api/admin/images").status_code == 403
     assert client.get("/api/admin/images", headers={"X-Admin-Token": "test-token"}).status_code == 200
