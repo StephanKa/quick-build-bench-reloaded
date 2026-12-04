@@ -5,7 +5,7 @@ on:
   pull_request:
 
 env:
-  DEFAULT_PYTHON_VERSION: "3.12"
+  DEFAULT_PYTHON_VERSION: "3.15"
 
 jobs:
   release-check:
