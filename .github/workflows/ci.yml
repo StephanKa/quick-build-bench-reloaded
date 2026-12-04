@@ -155,7 +155,7 @@ jobs:
           node --test tests/test_browser_smoke.js
 
   static-analysis:
-    name: ${{ matrix.tool.name }} (Python ${{ env.DEFAULT_PYTHON_VERSION }})
+    name: ${{ matrix.tool.name }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
