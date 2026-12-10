@@ -43,6 +43,10 @@ int calculate() {
     <div class="panel-heading"><h2>Compile time (median)</h2></div>
     <div id="build-chart" class="chart"></div>
     <div id="build-metrics" class="muted"></div>
+    <section id="build-binary-breakdown" class="binary-breakdown hidden" aria-labelledby="build-binary-heading">
+      <div class="panel-heading"><h2 id="build-binary-heading">Binary breakdown</h2></div>
+      <div id="build-binary-view" class="binary-breakdown-view"></div>
+    </section>
     <pre id="build-output" class="output"></pre>
     <div id="build-actions" class="run-actions hidden">
       <a id="build-share" class="secondary" target="_blank" rel="noopener">Share run</a>
@@ -58,5 +62,6 @@ int calculate() {
 <script src="{{ url_for('static', filename='vendor/codemirror/codemirror.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='vendor/codemirror/clike.min.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/cpp-mode.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/binary-breakdown.js') }}" defer></script>
 <script src="{{ url_for('static', filename='js/build.js') }}" defer></script>
 {% endblock %}

@@ -8,9 +8,11 @@ import statistics
 import time
 from typing import Any, Protocol
 
+from quickbench.docker_service.binary_analysis import parse_elf_breakdown
 from quickbench.quick.service import median, validate_options, wrap_benchmark_code
 
 MAX_LOG_BYTES = 100_000
+MAX_BINARY_ANALYSIS_BYTES = 10_000_000
 OPTIMIZATION_FLAGS = {
     "0": "-O0",
     "1": "-O1",
@@ -113,6 +115,32 @@ class DockerRunner:
             exit_code, output = self._exec(container, command)
             if exit_code:
                 raise RuntimeError(f"Could not copy source into compiler container (exit {exit_code}):\n{output}")
+
+    def _analyze_elf(self, container: Any, path: str, file_size_bytes: int) -> dict[str, Any]:
+        section_exit, section_output = self._exec(
+            container,
+            ["readelf", "-W", "-S", path],
+            max_output=MAX_BINARY_ANALYSIS_BYTES,
+        )
+        if section_exit:
+            raise RuntimeError(f"Could not read ELF sections from {path} (exit {section_exit}):\n{section_output}")
+        if len(section_output.encode("utf-8")) >= MAX_BINARY_ANALYSIS_BYTES:
+            raise RuntimeError(f"ELF section output exceeded the {MAX_BINARY_ANALYSIS_BYTES}-byte analysis limit")
+
+        symbol_exit, symbol_output = self._exec(
+            container,
+            ["readelf", "-W", "-s", "--demangle", path],
+            max_output=MAX_BINARY_ANALYSIS_BYTES,
+        )
+        if symbol_exit:
+            raise RuntimeError(f"Could not read ELF symbols from {path} (exit {symbol_exit}):\n{symbol_output}")
+        if len(symbol_output.encode("utf-8")) >= MAX_BINARY_ANALYSIS_BYTES:
+            raise RuntimeError(f"ELF symbol output exceeded the {MAX_BINARY_ANALYSIS_BYTES}-byte analysis limit")
+
+        try:
+            return parse_elf_breakdown(section_output, symbol_output, file_size_bytes=file_size_bytes)
+        except ValueError as exc:
+            raise RuntimeError(f"Could not parse ELF breakdown for {path}: {exc}") from exc
 
     def _execute_code(self, compiler: str, code: str, options: dict[str, Any]) -> dict[str, Any]:
         opts = validate_options(options, compiler)
@@ -322,6 +350,7 @@ class DockerRunner:
         peak_memory_kb_samples = []
         link_seconds_samples = []
         executable_sizes = []
+        binary_breakdown: dict[str, Any] = {}
         output = ""
         for _ in range(opts["samples"]):
             container = self._container(compiler)
@@ -381,6 +410,10 @@ class DockerRunner:
                 if executable_exit:
                     raise RuntimeError(f"Could not read executable size:\n{executable_output}")
                 executable_sizes.append(int(executable_output.strip()))
+                binary_breakdown = {
+                    "object": self._analyze_elf(container, "/tmp/main.o", object_sizes[-1]),
+                    "executable": self._analyze_elf(container, "/tmp/main", executable_sizes[-1]),
+                }
             finally:
                 container.remove(force=True)
         return {
@@ -397,5 +430,6 @@ class DockerRunner:
             "link_seconds": median(link_seconds_samples),
             "link_samples_seconds": link_seconds_samples,
             "executable_size_bytes": int(median([float(size) for size in executable_sizes]) or 0),
+            "binary_breakdown": binary_breakdown,
             "stdout": output,
         }

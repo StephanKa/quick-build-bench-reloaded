@@ -185,6 +185,7 @@ const setupBuild = async (overrides = {}, selected = [{ value: "gcc-14" }]) => {
   getElementById("build-progress").classList.add("hidden");
   getElementById("compiler-checks").querySelectorAll = () => selected;
   const notices = [];
+  const breakdowns = [];
   runInNewContext(buildSource, {
     document: {
       getElementById,
@@ -203,13 +204,14 @@ const setupBuild = async (overrides = {}, selected = [{ value: "gcc-14" }]) => {
         throw new Error(`Unexpected API request: ${path}`);
       },
       pollJob: async () => overrides.poll ? overrides.poll() : { compilers: [], share_token: "test" },
+      renderBinaryBreakdown: (...args) => breakdowns.push(args),
       renderBars() {},
       setStatus() {},
       notice: (message, isError) => notices.push({ message, isError }),
     },
   });
   await Promise.resolve();
-  return { getElementById, notices };
+  return { getElementById, notices, breakdowns };
 };
 
 test("Build progress remains visible during submission and polling until completion", async () => {
@@ -217,7 +219,7 @@ test("Build progress remains visible during submission and polling until complet
   let finish;
   const submission = new Promise((resolve) => { submit = resolve; });
   const polling = new Promise((resolve) => { finish = resolve; });
-  const { getElementById } = await setupBuild({ submit: () => submission, poll: () => polling });
+  const { getElementById, breakdowns } = await setupBuild({ submit: () => submission, poll: () => polling });
   const progress = getElementById("build-progress");
   const button = getElementById("run-build");
   assert.equal(progress.classList.contains("hidden"), true);
@@ -231,6 +233,9 @@ test("Build progress remains visible during submission and polling until complet
   await run;
   assert.equal(progress.classList.contains("hidden"), true);
   assert.equal(button.disabled, false);
+  assert.equal(getElementById("build-binary-breakdown").classList.contains("hidden"), false);
+  assert.equal(breakdowns.length, 1);
+  assert.equal(breakdowns[0][0], getElementById("build-binary-view"));
 });
 
 test("Build progress stays hidden for invalid selection and clears after errors", async () => {

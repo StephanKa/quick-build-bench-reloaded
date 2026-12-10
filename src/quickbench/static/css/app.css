@@ -146,6 +146,36 @@ textarea { display: block; width: 100%; height: 430px; flex: 1 0 auto; resize: v
 .run-actions .secondary { display: inline-flex; align-items: center; text-decoration: none; }
 .shared-run { display: grid; gap: 12px; padding: 20px; }
 .shared-run h2 { margin-top: 8px; }
+.binary-breakdown { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.binary-breakdown > .panel-heading { padding: 11px 14px; }
+.binary-breakdown-view { padding: 14px; }
+.binary-controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
+.binary-controls label { min-width: 120px; flex: 1; }
+.binary-controls input, .binary-controls select { width: 100%; min-width: 0; }
+.binary-compiler-list { display: grid; gap: 16px; }
+.binary-compiler { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; }
+.binary-compiler h4 { margin: 0; font-size: 13px; }
+.binary-compiler > .muted { margin: 5px 0 9px; font-size: 11px; }
+.binary-size-bar { display: flex; height: 12px; overflow: hidden; margin-bottom: 10px; border-radius: 99px; background: var(--surface-alt); }
+.binary-size-segment.code { background: #e45b52; }
+.binary-size-segment.rodata { background: #d3a32f; }
+.binary-size-segment.data { background: #4687d6; }
+.binary-size-segment.bss { background: #55a477; }
+.binary-size-segment.debug { background: #8d68bf; }
+.binary-size-segment.other { background: #8a94a5; }
+.binary-table-wrap { max-width: 100%; overflow: auto; }
+.binary-table { width: 100%; border-collapse: collapse; font-size: 11px; white-space: nowrap; }
+.binary-table th, .binary-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
+.binary-table th { color: var(--muted); font-weight: 700; }
+.binary-table td.binary-number { text-align: right; font-variant-numeric: tabular-nums; }
+.binary-table .binary-address, .binary-table .binary-flags { color: var(--muted); font-family: "Cascadia Code", Consolas, monospace; }
+.binary-sort { padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; font-weight: inherit; }
+.binary-sort:hover { color: var(--accent); }
+.binary-section-details summary { cursor: pointer; color: var(--accent); font-weight: 700; }
+.binary-symbol-wrap { padding: 8px 0 0 12px; white-space: normal; }
+.binary-symbol-table { margin-bottom: 6px; }
+.binary-symbol-table td:first-child { overflow-wrap: anywhere; }
+.binary-omitted { margin: 5px 0; font-size: 11px; }
 .compiler-checks { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 16px; }
 .compiler-checks label { display: flex; align-items: center; gap: 6px; padding: 6px 9px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); }
 .compiler-checks input { min-width: auto; margin: 0; accent-color: var(--accent); }

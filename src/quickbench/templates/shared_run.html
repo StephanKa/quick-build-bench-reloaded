@@ -7,7 +7,14 @@
   <p id="shared-status" class="muted">Loading shared run…</p>
   <h2>Run details</h2><pre id="shared-details" class="output"></pre>
   <h2>Source code</h2><pre id="shared-source" class="output"></pre>
+  <section id="shared-binary-breakdown" class="binary-breakdown hidden" aria-labelledby="shared-binary-heading">
+    <div class="panel-heading"><h2 id="shared-binary-heading">Binary breakdown</h2></div>
+    <div id="shared-binary-view" class="binary-breakdown-view"></div>
+  </section>
   <h2>Result data</h2><pre id="shared-result" class="output"></pre>
 </section>
 {% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='js/shared-run.js') }}" defer></script>{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/binary-breakdown.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/shared-run.js') }}" defer></script>
+{% endblock %}
