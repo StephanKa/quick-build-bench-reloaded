@@ -151,7 +151,7 @@ test("Build Bench renders binary sections, symbols, and compiler size deltas", a
 
   const firstCompiler = page.locator(".binary-compiler").first();
   const sectionRow = firstCompiler.locator(".binary-table-wrap > .binary-table tbody tr").filter({ hasText: ".text" });
-  assert.equal(await sectionRow.locator(":scope > td").nth(6).textContent(), "—");
+  assert.equal(await sectionRow.locator(":scope > td").nth(6).textContent(), "0 B");
   await page.locator(".binary-controls select").nth(1).selectOption("clang-19");
   assert.equal(await sectionRow.locator(":scope > td").nth(6).textContent(), "-4 B");
   await firstCompiler.locator(".binary-section-details summary").filter({ hasText: ".text" }).click();

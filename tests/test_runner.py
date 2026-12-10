@@ -324,9 +324,9 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
         **_kwargs: Any,
     ) -> tuple[int, str]:
         calls.append(command)
-        if command == ["readelf", "-W", "-S", "/tmp/main.o"] or command == ["readelf", "-W", "-S", "/tmp/main"]:
+        if command in (["readelf", "-W", "-S", "/tmp/main.o"], ["readelf", "-W", "-S", "/tmp/main"]):
             return 0, "  [ 1] .text PROGBITS 0000000000000000 000040 00000010 00 AX 0 0 16\n"
-        if command == ["readelf", "-W", "-s", "--demangle", "/tmp/main.o"] or command == ["readelf", "-W", "-s", "--demangle", "/tmp/main"]:
+        if command in (["readelf", "-W", "-s", "--demangle", "/tmp/main.o"], ["readelf", "-W", "-s", "--demangle", "/tmp/main"]):
             return 0, "  1: 0000000000000000 16 FUNC LOCAL DEFAULT 1 calculate()\n"
         if command == ["cat", "/tmp/quickbench-max-rss"]:
             return 0, "2048\n"

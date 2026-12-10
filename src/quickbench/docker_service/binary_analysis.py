@@ -5,10 +5,7 @@ from typing import Any
 
 MAX_SYMBOLS_PER_SECTION = 100
 
-_SECTION_PATTERN = re.compile(
-    r"^\s*\[\s*(\d+)\]\s+(\S+)\s+(\S+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+"
-    r"([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s*([A-Za-z]*)\s+(\d+)\s+(\d+)\s+(\d+)\s*$"
-)
+_SECTION_PATTERN = re.compile(r"^\s*\[\s*(\d+)\]\s+(\S+)\s+(\S+)\s+([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s+" r"([0-9a-fA-F]+)\s+([0-9a-fA-F]+)\s*([A-Za-z]*)\s+(\d+)\s+(\d+)\s+(\d+)\s*$")
 
 
 def _category(name: str, flags: str) -> str:
