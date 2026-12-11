@@ -189,18 +189,21 @@ const setupBuild = async (overrides = {}, selected = [{ value: "gcc-14" }]) => {
   runInNewContext(buildSource, {
     document: {
       getElementById,
+      createElement: () => element(),
       documentElement: { dataset: { theme: "light" } },
       querySelectorAll: () => [],
     },
     window: { addEventListener() {} },
+    Blob,
+    URL: { createObjectURL: () => "blob:test", revokeObjectURL() {} },
     CodeMirror: { fromTextArea: () => ({ getValue: () => "int main() {}", on() {} }) },
     localStorage: { getItem: () => null, setItem() {} },
     TextEncoder,
     Option: function Option(text, value) { return { text, value }; },
     qb: {
-      api: async (path) => {
+      api: async (path, ...args) => {
         if (path === "/api/env") return { docker_available: true, compilers: [] };
-        if (path === "/api/build") return overrides.submit ? overrides.submit() : { job_id: "test" };
+        if (path === "/api/build") return overrides.submit ? overrides.submit(...args) : { job_id: "test" };
         throw new Error(`Unexpected API request: ${path}`);
       },
       pollJob: async () => overrides.poll ? overrides.poll() : { compilers: [], share_token: "test" },
@@ -213,6 +216,31 @@ const setupBuild = async (overrides = {}, selected = [{ value: "gcc-14" }]) => {
   await Promise.resolve();
   return { getElementById, notices, breakdowns };
 };
+
+test("Build sends the optional timing flag and renders phase and trace downloads", async () => {
+  let payload;
+  const { getElementById } = await setupBuild({
+    submit: ({ body }) => {
+      payload = JSON.parse(body);
+      return { job_id: "test" };
+    },
+    poll: async () => ({
+      compilers: [{
+        compiler: "clang-19",
+        timing_phases: [{ phase: "Frontend", wall_seconds: 0.25, count: 4 }],
+        time_trace: { traceEvents: [] },
+      }],
+      share_token: "test",
+    }),
+  });
+  getElementById("compile-trace").checked = true;
+  await getElementById("run-build").click();
+
+  assert.equal(payload.options.compile_trace, true);
+  assert.equal(getElementById("compile-timing").classList.contains("hidden"), false);
+  assert.equal(getElementById("compile-timing-view").children.length, 1);
+  assert.equal(getElementById("build-traces").children[0].download, "quickbench-clang-19-ftime-trace.json");
+});
 
 test("Build progress remains visible during submission and polling until completion", async () => {
   let submit;

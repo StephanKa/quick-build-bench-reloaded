@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import base64
+import json
 from types import SimpleNamespace
 from typing import Any
 
@@ -355,3 +356,91 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
     assert len([command for command in calls if command[0] == "readelf"]) == 8
     assert len([command for command in calls if command[0] == "sh"]) == 2
     assert all(container.removed for container in containers.created)
+
+
+@pytest.mark.parametrize(
+    ("compiler", "trace_flag"),
+    [("gcc-14", "-ftime-report"), ("clang-19", "-ftime-trace")],
+)
+def test_build_collects_optional_compiler_timings_on_last_sample(monkeypatch: Any, compiler: str, trace_flag: str) -> None:
+    class FakeContainer:
+        def start(self) -> None:
+            pass
+
+        def remove(self, force: bool) -> None:
+            assert force
+
+    class FakeContainers:
+        def create(self, _image: str, **_kwargs: Any) -> FakeContainer:
+            return FakeContainer()
+
+    class AnyCompilerImages:
+        def contains(self, _compiler: str) -> bool:
+            return True
+
+        def image_name(self, name: str) -> str:
+            return name
+
+    gcc_report = " phase parsing : 0.10 ( 20%) 0.02 ( 10%) 0.12 ( 15%) 8192k ( 10%)\n phase opt and generate : 0.40 ( 80%) 0.18 ( 90%) 0.68 ( 85%) 65536k ( 90%)\n"
+    clang_trace = json.dumps(
+        {
+            "traceEvents": [
+                {"name": "Total Frontend", "ph": "X", "dur": 350000, "args": {"count": 42}},
+                {"name": "Total ExecuteCompiler", "ph": "X", "dur": 500000},
+            ],
+            "displayTimeUnit": "ns",
+        }
+    )
+    compile_commands: list[list[str]] = []
+
+    def execute(
+        _self: DockerRunner,
+        _container: FakeContainer,
+        command: list[str],
+        *_args: Any,
+        **_kwargs: Any,
+    ) -> tuple[int, str]:
+        if "-c" in command and command[0] in {"/usr/bin/time", "g++", "clang++-19"}:
+            compile_commands.append(command)
+            if trace_flag in command:
+                return 0, gcc_report if compiler.startswith("gcc-") else ""
+            return 0, ""
+        if command == ["stat", "-c", "%s", "/tmp/main.json"]:
+            return 0, f"{len(clang_trace.encode('utf-8'))}\n"
+        if command == ["cat", "/tmp/main.json"]:
+            return 0, clang_trace
+        if command == ["cat", "/tmp/quickbench-max-rss"]:
+            return 0, "2048\n"
+        if command[0] == "readelf" and "-S" in command:
+            return 0, "  [ 1] .text PROGBITS 0000000000000000 000040 00000010 00 AX 0 0 16\n"
+        if command[0] == "readelf":
+            return 0, "  1: 0000000000000000 16 FUNC LOCAL DEFAULT 1 calculate()\n"
+        return (0, "1024\n") if command[0] == "stat" else (0, "")
+
+    monkeypatch.setattr(DockerRunner, "_exec", execute)
+    runner = DockerRunner(SimpleNamespace(containers=FakeContainers()), AnyCompilerImages(), 30)
+    result = runner.run_build(
+        compiler,
+        "int calculate() { return 42; }",
+        {
+            "standard": "c++20",
+            "optimization": "3",
+            "library": "gnu",
+            "flags": [],
+            "samples": 2,
+            "compile_trace": True,
+        },
+    )
+
+    assert len(compile_commands) == 3
+    assert trace_flag not in compile_commands[0]
+    assert trace_flag not in compile_commands[1]
+    assert trace_flag in compile_commands[2]
+    assert len(result["compile_samples_seconds"]) == 2
+    assert result["timing_phases"]
+    if compiler.startswith("clang-"):
+        assert result["time_trace"] == json.loads(clang_trace)
+        assert result["timing_phases"][0]["phase"] == "Frontend"
+    else:
+        assert "time_trace" not in result
+        assert result["timing_phases"][0]["phase"] == "phase parsing"
