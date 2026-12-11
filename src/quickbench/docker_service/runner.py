@@ -9,10 +9,13 @@ import time
 from typing import Any, Protocol
 
 from quickbench.docker_service.binary_analysis import parse_elf_breakdown
+from quickbench.docker_service.compile_analysis import parse_clang_time_trace, parse_gcc_time_report
 from quickbench.quick.service import median, validate_options, wrap_benchmark_code
 
 MAX_LOG_BYTES = 100_000
 MAX_BINARY_ANALYSIS_BYTES = 10_000_000
+MAX_COMPILE_TRACE_BYTES = 2_000_000
+MAX_COMPILE_REPORT_BYTES = 200_000
 OPTIMIZATION_FLAGS = {
     "0": "-O0",
     "1": "-O1",
@@ -334,7 +337,7 @@ class DockerRunner:
         return raw
 
     def run_build(self, compiler: str, code: str, options: dict[str, Any]) -> dict[str, Any]:
-        opts = validate_options(options, compiler)
+        opts = validate_options(options, compiler, allow_compile_trace=True)
         source = f"{code}\nint main() {{ return 0; }}\n"
         compiler_executable = f"clang++-{compiler.split('-')[1]}" if compiler.startswith("clang-") else "g++"
         common = [
@@ -351,6 +354,8 @@ class DockerRunner:
         link_seconds_samples = []
         executable_sizes = []
         binary_breakdown: dict[str, Any] = {}
+        timing_phases: list[dict[str, Any]] | None = None
+        time_trace: dict[str, Any] | None = None
         output = ""
         for _ in range(opts["samples"]):
             container = self._container(compiler)
@@ -416,7 +421,56 @@ class DockerRunner:
                 }
             finally:
                 container.remove(force=True)
-        return {
+        if opts.get("compile_trace", False):
+            trace_container = self._container(compiler)
+            try:
+                trace_container.start()
+                self._write_source(trace_container, source)
+                if compiler.startswith("clang-"):
+                    trace_flag = "-ftime-trace"
+                elif compiler.startswith("gcc-"):
+                    trace_flag = "-ftime-report"
+                else:
+                    raise RuntimeError(f"Compiler {compiler} does not support compile-time tracing")
+                trace_exit, trace_output = self._exec(
+                    trace_container,
+                    [compiler_executable, *common, trace_flag, "-c", "/tmp/main.cpp", "-o", "/tmp/main.o"],
+                    environment={"LD_LIBRARY_PATH": "/opt/libcxx/lib:/usr/local/lib"},
+                    max_output=MAX_COMPILE_REPORT_BYTES if trace_flag == "-ftime-report" else MAX_LOG_BYTES,
+                )
+                if trace_exit:
+                    raise RuntimeError(f"Compile-time trace collection failed (exit {trace_exit}):\n{trace_output}")
+                if trace_flag == "-ftime-report":
+                    try:
+                        timing_phases = parse_gcc_time_report(trace_output)
+                    except ValueError as exc:
+                        raise RuntimeError(f"Could not parse GCC -ftime-report output: {exc}") from exc
+                else:
+                    trace_size_exit, trace_size_output = self._exec(trace_container, ["stat", "-c", "%s", "/tmp/main.json"])
+                    if trace_size_exit:
+                        raise RuntimeError(f"Could not read Clang time-trace size:\n{trace_size_output}")
+                    try:
+                        trace_size = int(trace_size_output.strip())
+                    except ValueError as exc:
+                        raise RuntimeError(f"Clang returned an invalid time-trace size: {trace_size_output!r}") from exc
+                    if trace_size > MAX_COMPILE_TRACE_BYTES:
+                        raise RuntimeError(f"Clang time trace exceeds the {MAX_COMPILE_TRACE_BYTES}-byte limit")
+                    trace_exit, trace_output = self._exec(
+                        trace_container,
+                        ["cat", "/tmp/main.json"],
+                        max_output=MAX_COMPILE_TRACE_BYTES,
+                    )
+                    if trace_exit:
+                        raise RuntimeError(f"Could not read Clang time trace:\n{trace_output}")
+                    if len(trace_output.encode("utf-8")) != trace_size:
+                        raise RuntimeError("Clang time trace was truncated while reading it")
+                    try:
+                        time_trace, timing_phases = parse_clang_time_trace(trace_output)
+                    except ValueError as exc:
+                        raise RuntimeError(f"Could not parse Clang -ftime-trace output: {exc}") from exc
+            finally:
+                trace_container.remove(force=True)
+        result: dict[str, Any] = {
             "compiler": compiler,
             "seconds": median(compile_seconds),
             "compile_samples_seconds": compile_seconds,
@@ -433,3 +487,8 @@ class DockerRunner:
             "binary_breakdown": binary_breakdown,
             "stdout": output,
         }
+        if timing_phases is not None:
+            result["timing_phases"] = timing_phases
+        if time_trace is not None:
+            result["time_trace"] = time_trace
+        return result

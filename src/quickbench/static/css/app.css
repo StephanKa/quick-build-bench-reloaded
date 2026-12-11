@@ -168,6 +168,8 @@ textarea { display: block; width: 100%; height: 430px; flex: 1 0 auto; resize: v
 .binary-table th, .binary-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .binary-table th { color: var(--muted); font-weight: 700; }
 .binary-table td.binary-number { text-align: right; font-variant-numeric: tabular-nums; }
+.compile-timing { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.compile-timing .binary-table-wrap { padding: 10px; }
 .binary-table .binary-address, .binary-table .binary-flags { color: var(--muted); font-family: "Cascadia Code", Consolas, monospace; }
 .binary-sort { padding: 0; border: 0; background: transparent; color: inherit; font-size: inherit; font-weight: inherit; }
 .binary-sort:hover { color: var(--accent); }
