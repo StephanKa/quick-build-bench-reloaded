@@ -29,7 +29,8 @@ flowchart TD
 
 - Flask serves server-rendered pages, local JavaScript/CSS, and JSON APIs.
 - Quick Bench executes Google Benchmark snippets; Build Bench compares
-  compilation metrics across selected compilers.
+  compilation metrics across selected compilers and analyzes ELF sections and
+  symbols in object files and linked executables.
 - The image service discovers labelled images described by `compilers.toml`.
   The Docker runner creates temporary containers to compile and run code.
 - A thread pool executes submitted jobs. SQLite in WAL mode stores job status,
@@ -75,3 +76,7 @@ sequenceDiagram
   share URL gives access to the full result and JSON export.
 - Profiling is best-effort; normal results and compiler assembly remain
   available if `perf` sampling fails.
+- Build Bench stores ELF section sizes, categories, flags, and a capped list of
+  largest section symbols with cached run results. The browser can compare the
+  object file or executable across compilers, and shared Build Bench runs expose
+  the same breakdown. Non-ELF formats are not analyzed.

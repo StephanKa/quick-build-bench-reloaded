@@ -168,7 +168,12 @@ def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient
 
         def run_build(self, compiler: str, _code: str, _options: dict[str, Any]) -> dict[str, Any]:
             type(self).calls.append(compiler)
-            return {"compiler": compiler, "seconds": 1.25, "stdout": f"{compiler} output"}
+            return {
+                "compiler": compiler,
+                "seconds": 1.25,
+                "binary_breakdown": {"object": {"sections": []}, "executable": {"sections": []}},
+                "stdout": f"{compiler} output",
+            }
 
     monkeypatch.setattr("quickbench.build.routes.DockerRunner", FakeRunner)
     app = client.application
@@ -186,6 +191,9 @@ def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient
     result = response_json(response)["result"]
     assert [item["compiler"] for item in result["compilers"]] == ["gcc-14", "clang-19"]
     assert result["sample_count"] == 1
+    assert result["compilers"][0]["binary_breakdown"]["object"]["sections"] == []
+    shared = response_json(client.get(f"/api/shared/{response_json(response)['result']['share_token']}"))
+    assert shared["result"]["compilers"][0]["binary_breakdown"]["object"]["sections"] == []
     assert FakeRunner.calls == ["gcc-14", "clang-19"]
 
     cached = client.post("/api/build", json=payload)

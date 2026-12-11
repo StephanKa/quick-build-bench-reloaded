@@ -324,6 +324,10 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
         **_kwargs: Any,
     ) -> tuple[int, str]:
         calls.append(command)
+        if command in (["readelf", "-W", "-S", "/tmp/main.o"], ["readelf", "-W", "-S", "/tmp/main"]):
+            return 0, "  [ 1] .text PROGBITS 0000000000000000 000040 00000010 00 AX 0 0 16\n"
+        if command in (["readelf", "-W", "-s", "--demangle", "/tmp/main.o"], ["readelf", "-W", "-s", "--demangle", "/tmp/main"]):
+            return 0, "  1: 0000000000000000 16 FUNC LOCAL DEFAULT 1 calculate()\n"
         if command == ["cat", "/tmp/quickbench-max-rss"]:
             return 0, "2048\n"
         return (0, "1024\n") if command[0] == "stat" else (0, "")
@@ -343,8 +347,11 @@ def test_build_results_report_compile_spread_preprocessing_and_object_size(monke
     assert result["link_seconds"] is not None
     assert len(result["link_samples_seconds"]) == 2
     assert result["executable_size_bytes"] == 1024
+    assert result["binary_breakdown"]["object"]["sections"][0]["name"] == ".text"
+    assert result["binary_breakdown"]["executable"]["sections"][0]["symbols"][0]["name"] == "calculate()"
     assert len([command for command in calls if "-E" in command]) == 2
     assert len([command for command in calls if "/usr/bin/time" in command and "g++" in command and "-c" in command]) == 2
     assert len([command for command in calls if command[0] == "g++" and "/tmp/main.o" in command]) == 2
+    assert len([command for command in calls if command[0] == "readelf"]) == 8
     assert len([command for command in calls if command[0] == "sh"]) == 2
     assert all(container.removed for container in containers.created)

@@ -12,6 +12,10 @@
       document.getElementById("shared-details").textContent = JSON.stringify(run.options, null, 2);
       document.getElementById("shared-source").textContent = run.code;
       document.getElementById("shared-result").textContent = JSON.stringify(run.result, null, 2);
+      if (run.kind === "build" && Array.isArray(run.result.compilers)) {
+        document.getElementById("shared-binary-breakdown").classList.remove("hidden");
+        window.qb.renderBinaryBreakdown(document.getElementById("shared-binary-view"), run.result.compilers);
+      }
     })
     .catch((error) => { status.textContent = error.message; });
 })();

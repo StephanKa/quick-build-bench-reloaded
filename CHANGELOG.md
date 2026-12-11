@@ -6,6 +6,8 @@ Notable changes to Quick Bench Reloaded are documented here.
 
 ### Added
 
+- Build Bench ELF section and symbol breakdowns for object files and
+  executables, with compiler comparisons and shared-run support.
 - Quick Bench runtime benchmarks and Build Bench compile-time comparisons.
 - Repeated measurements, run history, result comparison, JSON export, and
   unlisted share links.

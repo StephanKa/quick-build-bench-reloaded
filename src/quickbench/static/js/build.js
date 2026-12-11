@@ -121,6 +121,8 @@
       });
       const result = await qb.pollJob(submission.job_id);
       window.qbLastBuildResult = result;
+      document.getElementById("build-binary-breakdown").classList.remove("hidden");
+      qb.renderBinaryBreakdown(document.getElementById("build-binary-view"), result.compilers);
       const values = result.compilers.map((item) => ({ compiler: item.compiler, seconds: item.seconds }));
       qb.renderBars(document.getElementById("build-chart"), values, "compiler", "seconds", (value) => `${(value * 1000).toFixed(1)} ms`);
       document.getElementById("build-metrics").textContent = result.compilers

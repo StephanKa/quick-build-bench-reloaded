@@ -17,7 +17,8 @@ infrastructure, and testing guides.
 - Discover and manage compiler images; view build logs while images are being
   built.
 - Repeat runs to compare medians and spread. Build Bench also reports
-  preprocessing time and object-file size.
+  preprocessing time and object-file size, with per-section and contained
+  function/data-object breakdowns for object files and executables.
 - Browse cached run history and compare results, with charts normalized to each
   run's fastest user benchmark.
 - Inspect compiler-generated assembly and optionally request best-effort Linux
