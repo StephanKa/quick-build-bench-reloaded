@@ -30,7 +30,17 @@ def compiler_capabilities(compiler: str) -> dict[str, list[str]]:
     return {"standards": standards, "libraries": libraries}
 
 
-def validate_options(options: Any, compiler: str) -> dict[str, Any]:
+def _compile_trace_options(value: Any, compiler: str, allow_compile_trace: bool) -> dict[str, bool]:
+    if not isinstance(value, bool):
+        raise ValueError("Compile trace must be a boolean")
+    if value and not allow_compile_trace:
+        raise ValueError("Compile trace is available only in Build Bench")
+    if value and not compiler.startswith(("gcc-", "clang-")):
+        raise ValueError(f"{compiler} does not support compile-time tracing")
+    return {"compile_trace": True} if value else {}
+
+
+def validate_options(options: Any, compiler: str, *, allow_compile_trace: bool = False) -> dict[str, Any]:
     if not isinstance(options, dict):
         raise ValueError("Options must be an object")
     standard = options.get("standard", "c++20")
@@ -40,6 +50,7 @@ def validate_options(options: Any, compiler: str) -> dict[str, Any]:
     samples = options.get("samples", 3)
     assembly = options.get("assembly", False)
     profile = options.get("profile", False)
+    compile_trace_options = _compile_trace_options(options.get("compile_trace", False), compiler, allow_compile_trace)
     if not isinstance(standard, str) or standard not in STANDARDS:
         raise ValueError("Unsupported C++ standard")
     capabilities = compiler_capabilities(compiler)
@@ -63,7 +74,7 @@ def validate_options(options: Any, compiler: str) -> dict[str, Any]:
         raise ValueError("Assembly must be a boolean")
     if not isinstance(profile, bool):
         raise ValueError("Profile must be a boolean")
-    return {
+    validated = {
         "standard": standard,
         "optimization": optimization,
         "library": library,
@@ -72,6 +83,8 @@ def validate_options(options: Any, compiler: str) -> dict[str, Any]:
         "assembly": assembly,
         "profile": profile,
     }
+    validated.update(compile_trace_options)
+    return validated
 
 
 def median(values: list[float]) -> float | None:

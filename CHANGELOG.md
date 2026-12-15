@@ -15,6 +15,8 @@ Notable changes to Quick Bench Reloaded are documented here.
 - Compiler assembly inspection and optional Linux `perf` annotations.
 - Build metrics including preprocessing time, object size, peak compiler
   memory, link time, and executable size.
+- Optional Build Bench compiler phase timings from GCC `-ftime-report` and
+  Clang `-ftime-trace`, including downloadable Perfetto-compatible Clang JSON.
 - Quick Bench reproducibility metadata, sample distributions, and benchmark
   filtering and sorting.
 - Light and dark themes, C++ syntax highlighting, and progress indicators.

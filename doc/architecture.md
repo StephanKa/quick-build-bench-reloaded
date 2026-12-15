@@ -80,3 +80,7 @@ sequenceDiagram
   largest section symbols with cached run results. The browser can compare the
   object file or executable across compilers, and shared Build Bench runs expose
   the same breakdown. Non-ELF formats are not analyzed.
+- Build Bench can optionally collect GCC phase timings or Clang phase timings
+  and its Perfetto-compatible `-ftime-trace` JSON. Traces are captured only for
+  a separate compile so instrumentation does not affect measured samples, and
+  trace JSON is omitted from lightweight history responses.

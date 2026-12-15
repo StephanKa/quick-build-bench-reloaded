@@ -84,8 +84,8 @@ def submit_build() -> Response | tuple[Response, int]:
     options_payload = payload.get("options", {})
     try:
         for name in compilers:
-            validate_options(options_payload, name)
-        options = validate_options(options_payload, compilers[0])
+            validate_options(options_payload, name, allow_compile_trace=True)
+        options = validate_options(options_payload, compilers[0], allow_compile_trace=True)
     except ValueError as exc:
         return jsonify(error=str(exc)), 400
     identifier = run_id("build", code, {"compilers": compilers, "_metrics_version": 2, **options})

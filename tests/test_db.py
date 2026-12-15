@@ -19,9 +19,15 @@ from quickbench.db import (
 )
 
 
-def test_public_result_omits_profile_disassembly() -> None:
-    result = {"assembly": "assembly", "perf_annotation": "samples", "perf_disassembly": "disassembly", "benchmarks": []}
-    assert public_result(result) == {"benchmarks": []}
+def test_public_result_omits_profile_disassembly_and_large_time_traces() -> None:
+    result = {
+        "assembly": "assembly",
+        "perf_annotation": "samples",
+        "perf_disassembly": "disassembly",
+        "compilers": [{"compiler": "clang-19", "time_trace": {"traceEvents": []}}],
+        "benchmarks": [],
+    }
+    assert public_result(result) == {"compilers": [{"compiler": "clang-19"}], "benchmarks": []}
 
 
 def test_run_results_persist_and_list(tmp_path: Path) -> None:

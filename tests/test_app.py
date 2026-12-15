@@ -162,12 +162,14 @@ def test_quick_job_completes_and_uses_cached_result(client: FlaskClient, monkeyp
 def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient, monkeypatch: pytest.MonkeyPatch) -> None:
     class FakeRunner:
         calls: ClassVar[list[str]] = []
+        trace_options: ClassVar[list[bool]] = []
 
         def __init__(self, *_args: Any) -> None:
             pass
 
-        def run_build(self, compiler: str, _code: str, _options: dict[str, Any]) -> dict[str, Any]:
+        def run_build(self, compiler: str, _code: str, options: dict[str, Any]) -> dict[str, Any]:
             type(self).calls.append(compiler)
+            type(self).trace_options.append(options["compile_trace"])
             return {
                 "compiler": compiler,
                 "seconds": 1.25,
@@ -178,7 +180,11 @@ def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient
     monkeypatch.setattr("quickbench.build.routes.DockerRunner", FakeRunner)
     app = client.application
     app.extensions["quickbench.images"].present.update({"gcc-14", "clang-19"})
-    payload = {"code": "int calculate() { return 42; }", "compilers": ["gcc-14", "clang-19"], "options": {"samples": 1}}
+    payload = {
+        "code": "int calculate() { return 42; }",
+        "compilers": ["gcc-14", "clang-19"],
+        "options": {"samples": 1, "compile_trace": True},
+    }
 
     submission = client.post("/api/build", json=payload)
     assert submission.status_code == 202
@@ -195,6 +201,7 @@ def test_build_job_runs_each_compiler_and_uses_cached_result(client: FlaskClient
     shared = response_json(client.get(f"/api/shared/{response_json(response)['result']['share_token']}"))
     assert shared["result"]["compilers"][0]["binary_breakdown"]["object"]["sections"] == []
     assert FakeRunner.calls == ["gcc-14", "clang-19"]
+    assert FakeRunner.trace_options == [True, True]
 
     cached = client.post("/api/build", json=payload)
     assert cached.status_code == 202

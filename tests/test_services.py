@@ -29,6 +29,7 @@ def test_run_id_is_stable_and_option_sensitive() -> None:
         ({"samples": 0}, "gcc-14", "Samples"),
         ({"samples": True}, "gcc-14", "Samples"),
         ({"assembly": "yes"}, "gcc-14", "Assembly"),
+        ({"compile_trace": "yes"}, "gcc-14", "Compile trace"),
         ({"library": "llvm"}, "gcc-14", "only with Clang"),
         ({"library": {}}, "gcc-14", "standard library"),
         ({"flags": ["-Wl,evil"]}, "gcc-14", "not allowed"),
@@ -59,6 +60,16 @@ def test_accepts_valid_options() -> None:
         "assembly": False,
         "profile": False,
     }
+
+
+def test_accepts_opt_in_compile_trace() -> None:
+    options = validate_options({"compile_trace": True}, "gcc-14", allow_compile_trace=True)
+    assert options["compile_trace"] is True
+
+
+def test_compile_trace_is_rejected_outside_build_bench() -> None:
+    with pytest.raises(ValueError, match="only in Build Bench"):
+        validate_options({"compile_trace": True}, "gcc-14")
 
 
 def test_compiler_capabilities_are_explicit_and_version_sensitive() -> None:

@@ -120,6 +120,7 @@ def public_result(result: dict[str, Any]) -> dict[str, Any]:
     result.pop("perf_disassembly", None)
     for compiler_result in result.get("compilers", []):
         compiler_result.pop("stdout", None)
+        compiler_result.pop("time_trace", None)
     return result
 
 

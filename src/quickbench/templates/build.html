@@ -14,6 +14,7 @@
   </select></label>
   <label>Samples<select id="samples"><option value="1">1</option><option value="3" selected>3</option><option value="5">5</option><option value="10">10</option></select></label>
   <label class="flags-field">Extra flags<input id="flags" placeholder="-march=native"></label>
+  <label class="inline-option" title="Runs one additional compile so timing instrumentation does not affect measured samples."><input id="compile-trace" type="checkbox">Collect compiler timings (extra compile)</label>
 </section>
 <section class="workspace">
   <div class="editor panel">
@@ -47,11 +48,16 @@ int calculate() {
       <div class="panel-heading"><h2 id="build-binary-heading">Binary breakdown</h2></div>
       <div id="build-binary-view" class="binary-breakdown-view"></div>
     </section>
+    <section id="compile-timing" class="compile-timing hidden" aria-labelledby="compile-timing-heading">
+      <div class="panel-heading"><h2 id="compile-timing-heading">Compiler phase timings</h2></div>
+      <div id="compile-timing-view" class="binary-table-wrap"></div>
+    </section>
     <pre id="build-output" class="output"></pre>
     <div id="build-actions" class="run-actions hidden">
       <a id="build-share" class="secondary" target="_blank" rel="noopener">Share run</a>
       <a id="build-export" class="secondary">Download JSON</a>
     </div>
+    <div id="build-traces" class="run-actions hidden" aria-label="Compiler time traces"></div>
     </div>
     <div id="build-history-view" class="hidden"></div>
   </div>
