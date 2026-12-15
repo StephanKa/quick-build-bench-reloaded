@@ -38,6 +38,36 @@ node --test tests/test_quick_ui.js tests/test_commit_msg_hook.js
 - Run a focused Python test with, for example,
   `uv run pytest tests/test_runner.py`; append `-k expression` to select cases.
 
+## Presentation screenshots
+
+After installing the Python dependencies, Playwright, and Chromium above, run:
+
+```sh
+node scripts/generate_screenshots.js
+```
+
+This starts a temporary Flask server on a free loopback port with a separate
+temporary database, runs the browser tests, and writes four screenshots to
+`doc/images`. It stops the server and removes its temporary database afterward.
+An optional argument selects another output directory. The screenshots cover
+Quick Bench statistics, Build Bench metrics, assembly/source highlighting, and
+perf instruction percentages. API responses are simulated, so Docker and
+compiler images are not required.
+
+To capture against an existing server instead, set `QB_BASE_URL` to its URL and
+`QB_PRESENTATION_SCREENSHOTS` to the desired directory, then run
+`node --test tests/test_browser_smoke.js`. With no screenshot variable, the
+browser tests do not write images.
+
+See the [presentation](presentation.md) for the generated examples.
+
+On pushes and pull requests, CI's `browser-test` job runs the same generator
+and uploads the PNGs as the `ui-screenshots` artifact, retained for 14 days.
+Download it from the workflow run's **Artifacts** section. Uploads are also
+attempted after failures so any completed screenshots remain available.
+This captures the current UI for inspection; it does not compare images or
+fail on visual differences.
+
 ## Lint and type checks
 
 These are the Python checks run by CI:

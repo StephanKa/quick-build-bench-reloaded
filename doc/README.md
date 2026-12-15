@@ -6,6 +6,8 @@
 - [Infrastructure and Docker](infrastructure.md): Compose, compiler images,
   configuration, persistence, and security.
 - [Architecture](architecture.md): components, data flow, and job lifecycle.
+- [Presentation](presentation.md): a short illustrated tour of the run flow
+  and UI metrics.
 - [Testing](testing.md): automated checks and a manual end-to-end smoke test.
 - [Contributing](../Contribution.md): contribution, commit hook, and release
   guidance.

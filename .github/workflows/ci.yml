@@ -140,19 +140,16 @@ jobs:
       - run: uv sync --python ${{ env.DEFAULT_PYTHON_VERSION }} --dev
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
-      - name: Run browser smoke test
-        run: |
-          QB_DATA_DIR="$RUNNER_TEMP/quickbench-browser" uv run flask --app quickbench:create_app run --host 127.0.0.1 --port 4000 --no-reload > "$RUNNER_TEMP/quickbench-browser.log" 2>&1 &
-          server_pid=$!
-          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
-          for attempt in $(seq 1 30); do
-            if curl --fail --silent http://127.0.0.1:4000/health > /dev/null; then
-              break
-            fi
-            sleep 1
-          done
-          curl --fail --silent http://127.0.0.1:4000/health
-          node --test tests/test_browser_smoke.js
+      - name: Run browser smoke tests and generate screenshots
+        run: node scripts/generate_screenshots.js "$RUNNER_TEMP/quickbench-screenshots"
+      - name: Upload UI screenshots
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-screenshots
+          path: ${{ runner.temp }}/quickbench-screenshots/*.png
+          if-no-files-found: warn
+          retention-days: 14
 
   static-analysis:
     name: ${{ matrix.tool.name }}
