@@ -436,6 +436,8 @@ def test_build_collects_optional_compiler_timings_on_last_sample(monkeypatch: An
     assert trace_flag not in compile_commands[0]
     assert trace_flag not in compile_commands[1]
     assert trace_flag in compile_commands[2]
+    compiler_executable = "g++" if compiler.startswith("gcc-") else "clang++-19"
+    assert compile_commands[2].count(compiler_executable) == 1
     assert len(result["compile_samples_seconds"]) == 2
     assert result["timing_phases"]
     if compiler.startswith("clang-"):

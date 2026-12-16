@@ -20,6 +20,22 @@ def test_parse_gcc_time_report_extracts_wall_time_and_share() -> None:
     ]
 
 
+def test_parse_gcc_wall_and_ggc_time_report() -> None:
+    report = """
+Time variable wall GGC
+ phase setup : 0.00 ( 1%) 1849k ( 4%)
+ phase parsing : 0.22 (46%) 35M (82%)
+ phase lang. deferred : 0.06 (12%) 1205k ( 3%)
+ TOTAL : 0.48 42M
+"""
+
+    assert parse_gcc_time_report(report) == [
+        {"phase": "phase setup", "user_seconds": None, "system_seconds": None, "wall_seconds": 0.0, "wall_percent": 1.0},
+        {"phase": "phase parsing", "user_seconds": None, "system_seconds": None, "wall_seconds": 0.22, "wall_percent": 46.0},
+        {"phase": "phase lang. deferred", "user_seconds": None, "system_seconds": None, "wall_seconds": 0.06, "wall_percent": 12.0},
+    ]
+
+
 def test_gcc_time_report_without_phase_rows_fails_explicitly() -> None:
     with pytest.raises(ValueError, match="No GCC timing phases found"):
         parse_gcc_time_report("Compilation succeeded")
