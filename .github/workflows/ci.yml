@@ -1,4 +1,4 @@
-name: CI
+name: CI / Quality gate
 
 on:
   push:
@@ -187,6 +187,10 @@ jobs:
       - static-analysis
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
       - name: Fail if a required gate did not succeed
         if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
         run: |
@@ -195,3 +199,14 @@ jobs:
       - name: Report all required gates passed
         if: ${{ always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
         run: echo "All required automated quality gates passed."
+      - name: Report achieved quality tier
+        if: ${{ always() }}
+        env:
+          QUALITY_GATE_APP_IMAGE_RESULT: ${{ needs.app-image.result }}
+          QUALITY_GATE_COMPILER_MATRIX_RESULT: ${{ needs.compiler-matrix.result }}
+          QUALITY_GATE_COMPILER_IMAGES_RESULT: ${{ needs.compiler-images.result }}
+          QUALITY_GATE_TEST_RESULT: ${{ needs.test.result }}
+          QUALITY_GATE_JAVASCRIPT_TEST_RESULT: ${{ needs.javascript-test.result }}
+          QUALITY_GATE_BROWSER_TEST_RESULT: ${{ needs.browser-test.result }}
+          QUALITY_GATE_STATIC_ANALYSIS_RESULT: ${{ needs.static-analysis.result }}
+        run: python scripts/report_quality_tier.py
