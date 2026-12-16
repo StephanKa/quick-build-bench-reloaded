@@ -189,7 +189,7 @@ const setupBuild = async (overrides = {}, selected = [{ value: "gcc-14" }]) => {
   runInNewContext(buildSource, {
     document: {
       getElementById,
-      createElement: () => element(),
+      createElement: (tagName) => Object.assign(element(), { tagName }),
       documentElement: { dataset: { theme: "light" } },
       querySelectorAll: () => [],
     },
@@ -240,6 +240,58 @@ test("Build sends the optional timing flag and renders phase and trace downloads
   assert.equal(getElementById("compile-timing").classList.contains("hidden"), false);
   assert.equal(getElementById("compile-timing-view").children.length, 1);
   assert.equal(getElementById("build-traces").children[0].download, "quickbench-clang-19-ftime-trace.json");
+});
+
+test("Build statistics use labeled compiler cards and separate sample/output details", async () => {
+  const { getElementById } = await setupBuild({
+    poll: async () => ({
+      compilers: [{
+        compiler: "gcc-14",
+        seconds: 0.025,
+        compile_min_seconds: 0.024,
+        compile_max_seconds: 0.026,
+        compile_stdev_seconds: 0.0008,
+        compile_samples_seconds: [0.024, 0.025, 0.026],
+        preprocess_seconds: 0.003,
+        link_seconds: 0.008,
+        link_samples_seconds: [0.007, 0.008, 0.009],
+        peak_memory_kb: 20480,
+        peak_memory_samples_kb: [20480, 21504],
+        object_size_bytes: 52,
+        executable_size_bytes: 68,
+        stdout: "Build warnings go here.",
+      }],
+      share_token: "test",
+    }),
+  });
+  await getElementById("run-build").click();
+
+  const descendants = (node) => [node, ...node.children.flatMap(descendants)];
+  const statistics = descendants(getElementById("build-metrics"));
+  const labels = statistics.filter((node) => node.tagName === "dt").map((node) => node.textContent);
+  const displayedValues = statistics.filter((node) => node.tagName === "dd").map((node) => node.textContent);
+  assert.equal(statistics.find((node) => node.className === "build-statistics-card").children[0].textContent, "gcc-14");
+  assert.deepEqual(labels, [
+    "Compile median",
+    "Compile samples",
+    "Compile range",
+    "Compile std. dev.",
+    "Preprocessing",
+    "Linking",
+    "Peak memory",
+    "Object file",
+    "Executable",
+  ]);
+  assert.ok(displayedValues.includes("25.0 ms"));
+  assert.ok(displayedValues.some((value) => value.replace(/\D/g, "") === "20480" && value.endsWith("KiB")));
+
+  const output = descendants(getElementById("build-output"));
+  const details = output.find((node) => node.tagName === "details");
+  const pre = output.find((node) => node.tagName === "pre");
+  assert.equal(details.open, true);
+  assert.match(pre.textContent, /Compile samples: 24\.0 ms, 25\.0 ms, 26\.0 ms/);
+  assert.match(pre.textContent, /Peak memory samples: .+ KiB, .+ KiB/);
+  assert.match(pre.textContent, /Build warnings go here\./);
 });
 
 test("Build progress remains visible during submission and polling until completion", async () => {

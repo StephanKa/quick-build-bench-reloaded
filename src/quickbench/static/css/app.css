@@ -168,6 +168,18 @@ textarea { display: block; width: 100%; height: 430px; flex: 1 0 auto; resize: v
 .binary-table th, .binary-table td { padding: 7px 8px; border-bottom: 1px solid var(--line); text-align: left; }
 .binary-table th { color: var(--muted); font-weight: 700; }
 .binary-table td.binary-number { text-align: right; font-variant-numeric: tabular-nums; }
+.build-statistics { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 10px; padding: 14px; }
+.build-comparison-note { grid-column: 1 / -1; margin: 0; }
+.build-statistics-card { min-width: 0; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-alt); }
+.build-statistics-card h3 { margin: 0 0 10px; font-size: 13px; }
+.build-statistics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 12px; margin: 0; }
+.build-statistic { min-width: 0; }
+.build-statistic dt { color: var(--muted); font-size: 10px; }
+.build-statistic dd { margin: 2px 0 0; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.build-compiler-output { display: grid; gap: 8px; padding: 0 14px 14px; }
+.build-compiler-details { border: 1px solid var(--line); border-radius: 7px; padding: 9px 11px; }
+.build-compiler-details summary { cursor: pointer; font-size: 11px; font-weight: 700; }
+.build-compiler-details .output { margin: 8px 0 0; }
 .compile-timing { margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
 .compile-timing .binary-table-wrap { padding: 10px; }
 .binary-table .binary-address, .binary-table .binary-flags { color: var(--muted); font-family: "Cascadia Code", Consolas, monospace; }
