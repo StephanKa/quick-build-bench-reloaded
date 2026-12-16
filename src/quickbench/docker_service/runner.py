@@ -434,7 +434,7 @@ class DockerRunner:
                     raise RuntimeError(f"Compiler {compiler} does not support compile-time tracing")
                 trace_exit, trace_output = self._exec(
                     trace_container,
-                    [compiler_executable, *common, trace_flag, "-c", "/tmp/main.cpp", "-o", "/tmp/main.o"],
+                    [*common, trace_flag, "-c", "/tmp/main.cpp", "-o", "/tmp/main.o"],
                     environment={"LD_LIBRARY_PATH": "/opt/libcxx/lib:/usr/local/lib"},
                     max_output=MAX_COMPILE_REPORT_BYTES if trace_flag == "-ftime-report" else MAX_LOG_BYTES,
                 )
