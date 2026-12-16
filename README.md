@@ -1,6 +1,6 @@
 # Quick Bench Reloaded
 
-[![CI](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml/badge.svg)](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml)
+[![CI and quality gate](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml/badge.svg)](https://github.com/StephanKa/quick-build-bench-reloaded/actions/workflows/ci.yml)
 
 A single-repository, Flask-based C++ benchmark suite with Quick Bench and Build
 Bench modes. Python dependencies are managed by [uv](https://docs.astral.sh/uv/);
