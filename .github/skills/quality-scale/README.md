@@ -22,6 +22,21 @@ Configure `Quality gate` as a required status check in the repository's GitHub
 branch protection or ruleset to enforce it before merge. Workflow YAML cannot
 configure that repository setting.
 
+## CI quality tiers
+
+The `Quality gate` job reports the highest tier reached using CI results only:
+
+| Tier | Required successful jobs |
+|---|---|
+| Bronze | Python test matrix and JavaScript tests |
+| Silver | Bronze, plus Python static analysis |
+| Gold | Silver, plus browser smoke tests and the application image build |
+| Platinum | Gold, plus the full compiler image matrix and its CI Docker integration tests |
+
+If Bronze requirements fail, the report says `No tier`. A lower tier may still
+be reported when a higher tier's jobs fail, but any failed required job still
+fails the aggregate `Quality gate`. The tier does not include manual reviews.
+
 ## Change-specific review gates
 
 These are human review expectations, not automated checks:

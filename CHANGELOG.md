@@ -23,6 +23,7 @@ Notable changes to Quick Bench Reloaded are documented here.
   filtering and sorting.
 - Light and dark themes, C++ syntax highlighting, and progress indicators.
 - CI builds and caches the application and compiler images.
+- CI reports its highest achieved quality tier from Bronze through Platinum.
 - CI tests Python 3.12–3.15, runs JavaScript and browser smoke tests, and
   exercises real Docker integrations with GCC 14 and Clang 19.
 - Python 3.15 is the default for uv, the application image, and non-matrix CI
