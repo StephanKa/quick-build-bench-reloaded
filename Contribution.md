@@ -4,6 +4,13 @@ Contributions to Quick Bench Reloaded are welcome. For bugs or feature ideas,
 open an issue first so the proposed change can be discussed before substantial
 work begins.
 
+## AI assistants
+
+See [AGENTS.md](AGENTS.md) for repository-specific assistant guidance, task
+routing, supported checks, and constraints. Most `.github/agents/` adapters
+refer to role prompts in `.ai/agents/`; reusable procedures live in
+`.github/skills/`.
+
 ## Development setup
 
 Python 3.15 is the default development version. Python 3.12 is the minimum

@@ -28,7 +28,7 @@ Work on Docker changes for Quick Bench Reloaded. Keep changes focused on the req
 
 ## References
 
-- [Repository guidance](../../AGENT.md)
+- [Repository guidance](../../AGENTS.md)
 - [Docker runner](../../src/quickbench/docker_service/runner.py)
 - [Infrastructure and Docker](../../doc/infrastructure.md)
 - [Testing](../../doc/testing.md)

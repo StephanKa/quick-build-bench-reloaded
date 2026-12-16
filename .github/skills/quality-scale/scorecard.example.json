@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "tier": "baseline",
+  "scope": "Quick Bench Reloaded Python, browser JavaScript, and templates",
+  "rules": {
+    "project-guidance": {
+      "status": "todo",
+      "criteria": "Repository constraints, supported runtimes, task routing, and documented commands match the project.",
+      "evidence": []
+    },
+    "python-tests": {
+      "status": "todo",
+      "criteria": "The full pytest suite passes on Python 3.12 through 3.15.",
+      "evidence": []
+    },
+    "python-static-analysis": {
+      "status": "todo",
+      "criteria": "Ruff check, Ruff format check, Black check, mypy, and pylint pass.",
+      "evidence": []
+    },
+    "javascript-tests": {
+      "status": "todo",
+      "criteria": "The Node.js 24 unit tests pass.",
+      "evidence": []
+    },
+    "browser-smoke": {
+      "status": "todo",
+      "criteria": "The documented Playwright/Chromium screenshot smoke workflow passes.",
+      "evidence": []
+    },
+    "container-build-and-integration": {
+      "status": "todo",
+      "criteria": "The application and compiler images build; CI-selected GCC and Clang integration tests pass.",
+      "evidence": []
+    },
+    "assistant-context": {
+      "status": "todo",
+      "criteria": "Assistant metadata, role pairings, and local Markdown links validate in pytest.",
+      "evidence": []
+    },
+    "accessibility-review": {
+      "status": "todo",
+      "criteria": "For relevant UI changes, a human reviews semantics, accessible names, keyboard use, focus, contrast, and responsive behavior.",
+      "evidence": []
+    },
+    "documentation": {
+      "status": "todo",
+      "criteria": "Changed documentation accurately reflects implementation and related workflows.",
+      "evidence": []
+    }
+  }
+}
