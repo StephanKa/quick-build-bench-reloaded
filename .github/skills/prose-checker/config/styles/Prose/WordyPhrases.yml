@@ -1,0 +1,7 @@
+extends: existence
+message: "Consider whether '%s' can be stated more directly."
+ignorecase: true
+level: suggestion
+tokens:
+  - in order to
+  - due to the fact that

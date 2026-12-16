@@ -1,6 +1,7 @@
 # Documentation
 
-- [Agent guide](../AGENT.md): repository-specific development and agent notes.
+- [Agent guide](../AGENTS.md): repository-specific development and agent notes.
+- [AI assistants](../AGENTS.md#task-routing): task routing, assistant roles, and repository-specific constraints.
 - [Build](../BUILD.md): build the application and compiler images.
 - [Setup](setup.md): prerequisites, Python and uv, and local execution.
 - [Infrastructure and Docker](infrastructure.md): Compose, compiler images,
