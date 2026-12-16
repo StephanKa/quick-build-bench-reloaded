@@ -173,3 +173,25 @@ jobs:
           python-version: ${{ env.DEFAULT_PYTHON_VERSION }}
       - run: uv sync --python ${{ env.DEFAULT_PYTHON_VERSION }} --dev
       - run: ${{ matrix.tool.command }}
+
+  quality-gate:
+    name: Quality gate
+    if: ${{ always() }}
+    needs:
+      - app-image
+      - compiler-matrix
+      - compiler-images
+      - test
+      - javascript-test
+      - browser-test
+      - static-analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if a required gate did not succeed
+        if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped')) }}
+        run: |
+          echo "One or more required quality gates failed, were cancelled, or were skipped."
+          exit 1
+      - name: Report all required gates passed
+        if: ${{ always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && !contains(needs.*.result, 'skipped') }}
+        run: echo "All required automated quality gates passed."
