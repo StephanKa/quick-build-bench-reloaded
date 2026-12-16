@@ -59,6 +59,69 @@
     view.append(table);
     section.classList.remove("hidden");
   };
+  const formatMilliseconds = (seconds) => `${(seconds * 1000).toFixed(1)} ms`;
+  const formatBytes = (bytes) => `${Number(bytes).toLocaleString()} B`;
+  const renderBuildStatistics = (compilers) => {
+    const metrics = document.getElementById("build-metrics");
+    const output = document.getElementById("build-output");
+    metrics.replaceChildren();
+    output.replaceChildren();
+
+    for (const item of compilers) {
+      const card = document.createElement("article");
+      card.className = "build-statistics-card";
+      const heading = document.createElement("h3");
+      heading.textContent = item.compiler;
+      const compileSamples = item.compile_samples_seconds || [];
+      const values = [
+        ["Compile median", formatMilliseconds(item.seconds)],
+        ["Compile samples", `${compileSamples.length} ${compileSamples.length === 1 ? "sample" : "samples"}`],
+        ["Compile range", `${formatMilliseconds(item.compile_min_seconds)}–${formatMilliseconds(item.compile_max_seconds)}`],
+        ["Compile std. dev.", formatMilliseconds(item.compile_stdev_seconds)],
+        ["Preprocessing", formatMilliseconds(item.preprocess_seconds)],
+        ["Linking", formatMilliseconds(item.link_seconds)],
+        ["Peak memory", `${Number(item.peak_memory_kb).toLocaleString()} KiB`],
+        ["Object file", formatBytes(item.object_size_bytes)],
+        ["Executable", formatBytes(item.executable_size_bytes)],
+      ];
+      const grid = document.createElement("dl");
+      grid.className = "build-statistics-grid";
+      for (const [label, value] of values) {
+        const entry = document.createElement("div");
+        entry.className = "build-statistic";
+        const term = document.createElement("dt");
+        term.textContent = label;
+        const description = document.createElement("dd");
+        description.textContent = value;
+        entry.append(term, description);
+        grid.append(entry);
+      }
+      card.append(heading, grid);
+      metrics.append(card);
+
+      const details = document.createElement("details");
+      details.className = "build-compiler-details";
+      details.open = true;
+      const summary = document.createElement("summary");
+      summary.textContent = `${item.compiler} samples and compiler output`;
+      const pre = document.createElement("pre");
+      pre.className = "output";
+      const compileSampleValues = compileSamples.map(formatMilliseconds).join(", ");
+      const linkSamples = (item.link_samples_seconds || []).map(formatMilliseconds).join(", ");
+      const memorySamples = (item.peak_memory_samples_kb || [])
+        .map((value) => `${Number(value).toLocaleString()} KiB`)
+        .join(", ");
+      pre.textContent = [
+        `Compile samples: ${compileSampleValues || "Not available"}`,
+        `Link samples: ${linkSamples || "Not available"}`,
+        `Peak memory samples: ${memorySamples || "Not available"}`,
+        "",
+        item.stdout || "Compiled successfully.",
+      ].join("\n");
+      details.append(summary, pre);
+      output.append(details);
+    }
+  };
   const renderTraceDownloads = (compilers) => {
     clearTraceDownloads();
     const downloads = document.getElementById("build-traces");
@@ -128,7 +191,11 @@
             .map((entry) => ({ name: entry.compiler, previous: entry.seconds, current: latestByCompiler.get(entry.compiler).seconds }));
           if (values.length) {
             qb.renderComparison(document.getElementById("build-chart"), values);
-            document.getElementById("build-metrics").textContent = `Previous median vs latest median · ${previous.options.samples || 1} vs ${current.sample_count} samples`;
+            const metrics = document.getElementById("build-metrics");
+            const note = document.createElement("p");
+            note.className = "muted build-comparison-note";
+            note.textContent = `Previous median vs latest median · ${previous.options.samples || 1} vs ${current.sample_count} samples`;
+            metrics.replaceChildren(note);
             document.querySelector('[data-tab="build-result"]').click();
           } else {
             qb.notice("No compilers match between these comparisons.", true);
@@ -194,12 +261,7 @@
       qb.renderBinaryBreakdown(document.getElementById("build-binary-view"), result.compilers);
       const values = result.compilers.map((item) => ({ compiler: item.compiler, seconds: item.seconds }));
       qb.renderBars(document.getElementById("build-chart"), values, "compiler", "seconds", (value) => `${(value * 1000).toFixed(1)} ms`);
-      document.getElementById("build-metrics").textContent = result.compilers
-        .map((item) => `${item.compiler}: preprocess ${(item.preprocess_seconds * 1000).toFixed(1)} ms · object ${item.object_size_bytes} B · peak RSS ${item.peak_memory_kb.toFixed(0)} KiB · link ${(item.link_seconds * 1000).toFixed(1)} ms · executable ${item.executable_size_bytes} B`)
-        .join(" | ");
-      document.getElementById("build-output").textContent = result.compilers
-        .map((item) => `${item.compiler}\ncompile median ${(item.seconds * 1000).toFixed(1)} ms · range ${(item.compile_min_seconds * 1000).toFixed(1)}–${(item.compile_max_seconds * 1000).toFixed(1)} ms · σ ${(item.compile_stdev_seconds * 1000).toFixed(1)} ms across ${item.compile_samples_seconds.length} samples\nlink samples: ${(item.link_samples_seconds || []).map((value) => `${(value * 1000).toFixed(1)} ms`).join(", ")}\npeak RSS samples: ${(item.peak_memory_samples_kb || []).map((value) => `${value} KiB`).join(", ")}\n${item.stdout || "Compiled successfully."}`)
-        .join("\n\n");
+      renderBuildStatistics(result.compilers);
       document.getElementById("build-actions").classList.remove("hidden");
       document.getElementById("build-share").href = `/share/${encodeURIComponent(result.share_token)}`;
       document.getElementById("build-export").href = `/api/shared/${encodeURIComponent(result.share_token)}/export`;
